@@ -341,6 +341,21 @@
             touch-action: manipulation;
         }
         #dev-panel button:hover { background: rgba(0, 90, 120, 0.8); }
+        /* Touch screens (iPad/phone): the corner buttons wrap onto several rows, so the
+           dev panel and the info card open just below them (--corner-bottom comes from
+           the script). Otherwise the dev panel covers the DEV button and can't be closed,
+           and the buttons cover the info card's close button. Computers are unchanged. */
+        body.touch #dev-panel {
+            top: calc(var(--corner-bottom, 40px) + 8px);
+            max-height: calc(100vh - var(--corner-bottom, 40px) - 20px);
+            max-height: calc(100dvh - var(--corner-bottom, 40px) - 20px);
+        }
+        body.touch #info {
+            top: calc(var(--corner-bottom, 40px) + 8px);
+            max-height: calc(100vh - var(--corner-bottom, 40px) - 20px);
+            max-height: calc(100dvh - var(--corner-bottom, 40px) - 20px);
+            overflow-y: auto;
+        }
         @keyframes restart-pulse {
             0%, 100% { box-shadow: 0 0 4px rgba(255, 214, 74, 0.3); }
             50% { box-shadow: 0 0 14px rgba(255, 214, 74, 0.8); }
@@ -6924,6 +6939,17 @@
         }
         if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) enableTouchControls();
         window.addEventListener('touchstart', enableTouchControls, { passive: true });
+
+        // Where the corner buttons end. On touch screens the dev panel and the info
+        // card open below this (see the CSS), so they never hide the DEV button or
+        // their own close button. It's re-measured whenever buttons come and go.
+        const cornerEl = document.getElementById('corner');
+        function trackCornerBottom() {
+            document.body.style.setProperty('--corner-bottom', Math.ceil(cornerEl.getBoundingClientRect().bottom) + 'px');
+        }
+        trackCornerBottom();
+        if (window.ResizeObserver) new ResizeObserver(trackCornerBottom).observe(cornerEl);
+        window.addEventListener('resize', trackCornerBottom);
 
         // Swiping in from the screen edge on an iPad goes "back" and throws the
         // game away. Keep an extra history entry so back just lands here again.
