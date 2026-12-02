@@ -15,6 +15,9 @@
         }
         canvas {
             display: block;
+            position: fixed; /* stays put even if an iPad scrolls the page for its keyboard */
+            left: 0;
+            top: 0;
             touch-action: none; /* no page scrolling/zooming while playing on a tablet */
         }
         body {
@@ -114,6 +117,11 @@
         #merge-btn:hover { background: rgba(0, 80, 70, 0.8); }
         #merge-btn.off { border-color: rgba(200, 200, 210, 0.5); background: rgba(40, 40, 50, 0.65); color: #c8c8d4; }
         body.physics-off #merge-btn { display: block; }
+        /* Matter + antimatter (physics off: a toggle for other things, and one for you) */
+        #anni-btn, #anni-you-btn { display: none; border: 1px solid #ffe08a; background: rgba(60, 48, 10, 0.65); color: #fff0c0; }
+        #anni-btn:hover, #anni-you-btn:hover { background: rgba(90, 72, 15, 0.8); }
+        #anni-btn.off, #anni-you-btn.off { border-color: rgba(200, 200, 210, 0.5); background: rgba(40, 40, 50, 0.65); color: #c8c8d4; }
+        body.physics-off #anni-btn, body.physics-off #anni-you-btn { display: block; }
         #giants-btn { display: none; border: 1px solid #9ab8ff; background: rgba(20, 35, 80, 0.65); color: #cfe0ff; }
         #giants-btn:hover { background: rgba(30, 55, 120, 0.8); }
         #giants-btn.off, #dustgrow-btn.off { border-color: rgba(200, 200, 210, 0.5); background: rgba(40, 40, 50, 0.65); color: #c8c8d4; }
@@ -394,6 +402,8 @@
             font: 14px/1.45 system-ui, sans-serif;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
             display: none;
+            max-height: calc(100vh - 68px);
+            overflow-y: auto;
         }
         #info.open { display: block; }
 
@@ -449,6 +459,51 @@
         #info-facts dt { color: rgba(200, 210, 255, 0.6); }
         #info-facts dd { margin: 0; color: #fff; }
         #info-desc { margin: 0; color: rgba(230, 232, 255, 0.85); }
+
+        /* Physics off: type in a new mass and size for what you clicked */
+        #edit { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 106, 213, 0.35); font-size: 13px; }
+        #edit-title { font-weight: 700; color: #ff9ae4; margin-bottom: 8px; }
+        #edit-title .dim { font-weight: 400; color: rgba(255, 154, 228, 0.7); }
+        #edit-hint { margin: -4px 0 8px; font-size: 12px; color: rgba(230, 232, 255, 0.6); }
+        .edit-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; }
+        .edit-row label { color: rgba(200, 210, 255, 0.6); }
+        #edit input[type="text"], #edit select {
+            box-sizing: border-box;
+            min-width: 0;
+            height: 30px;
+            padding: 0 8px;
+            font: inherit;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid rgba(140, 160, 255, 0.35);
+            border-radius: 7px;
+            -webkit-user-select: text; /* the page turns text selection off, which can stop typing on an iPad */
+            user-select: text;
+        }
+        #edit input[type="text"] { width: 100%; }
+        #edit input[type="text"]:focus, #edit select:focus { outline: none; border-color: #ff9ae4; }
+        #edit input.bad { border-color: #ff6a6a; background: rgba(255, 80, 80, 0.12); }
+        #edit select { max-width: 150px; cursor: pointer; }
+        #edit select option { background: #12142a; color: #fff; }
+        /* only one unit: show it as plain text */
+        #edit select:disabled { cursor: default; padding: 0; border-color: transparent; background: none; -webkit-appearance: none; appearance: none; color: rgba(230, 232, 255, 0.85); opacity: 1; }
+        #edit-scope { display: grid; gap: 3px; margin: 8px 0; }
+        #edit-scope[hidden] { display: none; }
+        #edit-scope label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        #edit-scope input { margin: 0; accent-color: #ff6ad5; }
+        #edit-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        #edit-reset {
+            padding: 4px 12px;
+            border-radius: 999px;
+            font: 700 12px system-ui, sans-serif;
+            cursor: pointer;
+            border: 1px solid #ff6ad5;
+            background: rgba(60, 0, 50, 0.65);
+            color: #ff9ae4;
+        }
+        #edit-reset:hover { background: rgba(90, 0, 75, 0.8); }
+        #edit-note { color: #ffd64a; font-size: 12px; }
+        body.touch #edit input[type="text"], body.touch #edit select { font-size: 16px; height: 36px; } /* 16px: no zooming in on iPad */
     </style>
 </head>
 <body>
@@ -460,6 +515,8 @@
         <button id="physics" type="button">&#9883; Real physics: ON</button>
         <button id="pulse-btn" type="button" title="Blast the whole map away from you (Space)">&#128165; Hyper Pulse</button>
         <button id="merge-btn" type="button">&#129522; Merging: ON</button>
+        <button id="anni-btn" type="button">&#10040; Matter + antimatter: OFF</button>
+        <button id="anni-you-btn" type="button">&#9732; You + antimatter: OFF</button>
         <button id="cleanup-btn" type="button">&#129529; Cleanup: OFF</button>
         <button id="rarity-btn" type="button">&#128142; Rarity: ON</button>
         <button id="nebula-btn" type="button" title="Go back to being your nebula, and pick another star">&#9729; Back to your nebula</button>
@@ -496,6 +553,7 @@
         <button type="button" data-dev="ocamathron">Ocamathron (physics OFF)</button>
         <button type="button" data-dev="hiemadecticus">Hiemadecticus (physics OFF)</button>
         <button type="button" data-dev="zephyr">Zephyr-Philgem (physics OFF)</button>
+        <button type="button" data-dev="nullon">Nullon (physics OFF)</button>
         <button type="button" data-dev="zephyrSpawn">Spawn a Zephyr-Philgem nearby (physics OFF)</button>
         <button type="button" data-dev="bigOn">Biggest molecule (physics ON)</button>
         <button type="button" data-dev="bigOff">Biggest molecule (physics OFF)</button>
@@ -550,6 +608,28 @@
         </div>
         <dl id="info-facts"></dl>
         <p id="info-desc"></p>
+        <div id="edit" hidden>
+            <div id="edit-title">&#10024; <span id="edit-what">Change it</span> <span class="dim">(physics is off)</span></div>
+            <p id="edit-hint" hidden>You keep this as you grow: what you eat adds on from here.</p>
+            <div class="edit-row">
+                <label for="edit-mass">Mass</label>
+                <input id="edit-mass" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <select id="edit-mass-unit" aria-label="Mass unit"></select>
+            </div>
+            <div class="edit-row">
+                <label for="edit-size">Size</label>
+                <input id="edit-size" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+                <select id="edit-size-unit" aria-label="Size unit"></select>
+            </div>
+            <div id="edit-scope">
+                <label><input type="radio" name="edit-scope" value="one" checked> Just this one</label>
+                <label><input type="radio" name="edit-scope" value="every"> <span id="edit-every-label">Every one like it</span></label>
+            </div>
+            <div id="edit-foot">
+                <button id="edit-reset" type="button">Back to normal</button>
+                <span id="edit-note"></span>
+            </div>
+        </div>
     </div>
 
     <script src="{{ static_file('js/matter_eater/chem_data.js') }}"></script>
@@ -564,6 +644,7 @@
         // get a lighter version: fewer pixels, cached drawings, fewer physics steps.
         // Computers never take this path. Add ?lowpower to the address to try it on one.
         const IS_IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const IS_MOBILE = IS_IPAD || /Android|iPhone|iPod|Mobi/i.test(navigator.userAgent);
         const LOW_POWER = IS_IPAD || new URLSearchParams(location.search).has('lowpower');
         if (LOW_POWER) document.documentElement.classList.add('low-power');
         let dpr = 1;
@@ -577,6 +658,7 @@
             canvas.style.height = window.innerHeight + 'px';
         }
         window.addEventListener('resize', resize);
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', resize); // (an iPad's keyboard)
         resize();
 
         // =====================================================================
@@ -594,6 +676,19 @@
         const MERGE_KEY = 'matterEaterMerge';
         let mergeOn = true;
         try { mergeOn = localStorage.getItem(MERGE_KEY) !== 'off'; } catch (err) { /* keep the default */ }
+        // Matter and antimatter annihilate when they touch. With real physics that always
+        // happens. With physics off there are two toggles (both off to start): one for
+        // everything else, and one for you.
+        const ANNI_KEY = 'matterEaterAnnihilate', ANNI_YOU_KEY = 'matterEaterAnnihilateYou';
+        let anniOthersOn = false, anniYouOn = false;
+        let anniRespawn = null, anniGrace = 0, anniShield = 0;
+        // Charged leptons and their antiparticles (neutrinos almost never touch anything, so they're left out)
+        const LEPTON_UNIT = { electron: ['e', false], positron: ['e', true], muon: ['mu', false], antimuon: ['mu', true], tau: ['tau', false], antitau: ['tau', true] };
+        const LEPTON_OF = { e: 'electron', 'e~': 'positron', mu: 'muon', 'mu~': 'antimuon', tau: 'tau', 'tau~': 'antitau' };
+        try {
+            anniOthersOn = localStorage.getItem(ANNI_KEY) === 'on';
+            anniYouOn = localStorage.getItem(ANNI_YOU_KEY) === 'on';
+        } catch (err) { /* keep the defaults */ }
         // Ocamathrons and Hiemadecticus show up on the map (physics off), and a
         // molecule that's as big as it can get turns into a dust grain
         const GIANTS_KEY = 'matterEaterGiants', DUSTGROW_KEY = 'matterEaterBecomeDust';
@@ -993,6 +1088,26 @@
         const ZEPHYR_REEL = 1200;       // how fast it reels in things that are too far away
         const ZEPHYR_LAUNCH = 650;      // how fast its three Calabi–Yau manifolds fly apart
         const ZEPHYR_LAUNCH_TIME = 1.4; // seconds you fly when you're one of them
+        // The Nullon: a dark made-up particle (physics off only) that pulls in everything
+        // inside its dashed circle and drinks up its mass, so things shrink and stream
+        // into it. One roams the map as an enemy (see the enemies), and anything that
+        // reaches its middle, you included, gets eaten. You can play as one too.
+        const NULLON_REACH = 6; // its pull reaches 6 of its radii from its middle (the dashed circle)
+        const NULLON = {
+            id: 'nullon', name: 'Nullon', sym: 'Ø', kind: 'mystery', offOnly: true,
+            kindLabel: 'Mystery particle (physics off only)',
+            mass: 0, // nothing of its own: it gets heavier with everything it drinks up
+            look: flat('#7a3cff', '#c8a8ff', '#05010c'), glow: '#a070ff',
+            massLabel: 'Nothing of its own: it gets heavier with everything it drinks up',
+            compareLabel: 'It starts with nothing, then gets heavier as it eats',
+            info: {
+                charge: '0',
+                desc: 'A dark mystery particle that only exists when physics is off. Everything inside its dashed circle gets pulled in, shrinks as its mass streams into the Nullon, and gets eaten when it reaches the middle. Only the light of an Ocamathron or a Hiemadecticus can destroy one, and then everything it swallowed bursts back out.',
+            },
+        };
+        NULLON.radius = 32;
+        NULLON.rarity = TIER.GODLY;
+        const NULLON_GRAB = 400; // how fast it drags you in at the edge of its circle (faster than you can fly)
         const giantPush = (e) => e.type === OCAMATHRON ? OCAMATHRON_PUSH : OCAMATHRON_PUSH / 3;
         const HIEM_COUNT = 3;
         const HIEM_PULL_RANGE = OCAMATHRON.radius * OCAMATHRON_REACH; // 2.5× an Ocamathron's diameter
@@ -1081,6 +1196,26 @@
         // =====================================================================
         const isQuarkKind = (t) => t.kind === 'quark' || t.kind === 'antiquark';
 
+        // Physics off: you can type in a new mass and size for something (in its
+        // info card), for just that one or for every one like it. "Every one"
+        // makes a rule, so new ones spawn that way too. (See "Change it" below.)
+        const editRules = new Map(); // what it matches -> { mass, size }
+        const MEV_PER_U = 931.494;   // one atomic mass unit in MeV/c²
+        // You can change yourself too, and you keep it as you grow: your size is
+        // multiplied by sizeK, and plus is extra mass on top of what you'd weigh
+        // (MeV/c² as a particle or molecule, kg in space, Suns of gas as a nebula).
+        // form: what you were when you typed it in. Becoming something else
+        // (a dust grain, a supernova remnant...) starts you fresh.
+        const you = { form: '', sizeK: 1, plus: 0, applied: 1, worldR: 0 };
+        function yourForm() { return stage === 'dust' ? 'dust|' + (remnantOf(player)?.name || '') : stage; }
+        function yourPlus() { return you.plus !== 0 && you.form === yourForm() ? you.plus : 0; }
+        function yourK() { return you.sizeK !== 1 && you.form === yourForm() ? you.sizeK : 1; }
+        // Its mass in MeV/c², counting a mass you typed in
+        function massMeV(p) {
+            if (p.massSet === undefined) return (p.type.mass || 0) + (p.drunk || 0); // (drunk: what you've eaten as a Nullon)
+            return p.chem ? p.massSet * MEV_PER_U : p.massSet;
+        }
+
         // Every free particle and atom starts with the same set of fields, in the
         // same order, so the browser can run through tens of thousands of them fast
         function newBody(type, x, y, r) {
@@ -1091,6 +1226,8 @@
                 orbit: undefined, burning: undefined, breakIn: undefined, breakFrom: undefined, breakMax: undefined,
                 breakSpeed: undefined, shard: false, huge: false, falling: false, drawR: undefined, pulseHit: undefined,
                 ck: 0, gone: false, launched: false, zOf: null, zTarget: 0,
+                anniUntil: 0, anniNoPlayerUntil: 0,
+                massSet: undefined, sizeSet: undefined, editOrig: undefined, // a mass and size you typed in
             };
         }
 
@@ -1116,6 +1253,7 @@
             const ang = rand(0, Math.PI * 2);
             e.vx = Math.cos(ang) * speed;
             e.vy = Math.sin(ang) * speed;
+            applyEditRule(e);
             return e;
         }
 
@@ -1186,7 +1324,7 @@
         function makeGiant(type, x, y) {
             const e = makeEntity(type, x, y);
             e.huge = true; // too big to merge with
-            e.drawR = type.radius * (OCAMATHRON_REACH + 0.2);
+            e.drawR = e.r * (OCAMATHRON_REACH + 0.2);
             const ang = rand(0, Math.PI * 2), sp = type === HIEMADECTICUS ? rand(80, 140) : 8;
             e.vx = Math.cos(ang) * sp; e.vy = Math.sin(ang) * sp; // Hiemadecticus roam, so they can meet by chance
             return e;
@@ -1638,7 +1776,8 @@
         // "Electron" -> "electron", but names like "Higgs boson" and "W⁺ boson" stay as they are
         const lowerName = (n) => /^[A-Z][a-z]/.test(n) && !n.startsWith('Higgs') ? n[0].toLowerCase() + n.slice(1) : n;
         // Physics off: a made-up particle from any particles stuck together.
-        // parts: [{ type, color }], one for each particle inside
+        // parts: [{ type, color, mass }], one for each particle inside
+        // (mass: in MeV/c², if you typed in a new one for that particle)
         const GROUP_NAMES = { 2: 'pair', 3: 'trio', 4: 'quartet', 5: 'quintet', 6: 'sextet' };
         const NUMBER_WORDS = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six' };
         function mixedTypeFor(parts) {
@@ -1647,7 +1786,7 @@
             const same = types.every(t => t.id === types[0].id);
             const groupName = GROUP_NAMES[n] || `${n}-particle blob`;
             const charge3 = Math.round(types.reduce((s, t) => s + chargeOfType(t), 0) * 3);
-            const mass = types.reduce((s, t) => s + (t.mass || 0), 0);
+            const mass = parts.reduce((s, q) => s + (q.mass ?? q.type.mass ?? 0), 0);
             const GRAY = flat('#a8a8b4', '#e0e0e8', '#55555f');
             const lookOf = (t) => t.look || (t.kind === 'nucleus' ? PROTON_LOOK : GRAY);
             // How many of each: "three Higgs bosons and a photon"
@@ -1679,7 +1818,7 @@
         }
 
         function hadronTypeFor(group) {
-            if (group.some(p => !isQuarkKind(p.type))) return mixedTypeFor(group.map(p => ({ type: p.type, color: p.color })));
+            if (group.some(p => !isQuarkKind(p.type))) return mixedTypeFor(group.map(p => ({ type: p.type, color: p.color, mass: massMeV(p) })));
             const qs = group.filter(p => p.type.kind === 'quark').map(p => p.type.sym);
             const as = group.filter(p => p.type.kind === 'antiquark').map(p => p.type.sym);
             const sortQ = (list) => [...list].sort((a, b) => QUARK_ORDER.indexOf(a) - QUARK_ORDER.indexOf(b)).join('');
@@ -1692,7 +1831,7 @@
             if (id) return TYPES.find(t => t.id === id);
 
             const kindWord = qs.length && as.length ? 'meson' : 'baryon';
-            const mass = group.reduce((s, p) => s + p.type.mass, 0) + (kindWord === 'baryon' ? 900 : 500);
+            const mass = group.reduce((s, p) => s + massMeV(p), 0) + (kindWord === 'baryon' ? 900 : 500);
             const type = {
                 id: 'custom',
                 kind: 'hadron',
@@ -1714,7 +1853,7 @@
         function formHadron() {
             forming = null;
             const type = hadronTypeFor(cluster);
-            const parts = cluster.map(q => ({ type: q.type, color: q.color }));
+            const parts = cluster.map(q => ({ type: q.type, color: q.color, mass: massMeV(q) }));
             const cx = cluster.reduce((s, q) => s + q.x, 0) / cluster.length;
             const cy = cluster.reduce((s, q) => s + q.y, 0) / cluster.length;
 
@@ -1901,7 +2040,7 @@
             else if (id === 'neutron') a.N++;
             else if (id === 'alpha') { addZ(2); a.N += 2; }
             else if (id === 'electron') a.E++;
-            else a.extra = (a.extra || 0) + (p.type.mass || 0); // physics off: anything else just adds its mass
+            else a.extra = (a.extra || 0) + massMeV(p); // physics off: anything else just adds its mass
             if (a.Z === 0) { a.Z = 1; a.N = Math.max(0, a.N - 1); } // physics off: an element needs at least one proton
 
             floaters.push({ x: player.x, y: player.y - player.r - 12, text: '+ ' + p.type.name.toLowerCase(), born: performance.now() });
@@ -2362,7 +2501,9 @@
             stuck.length = 0;
             bonds.length = 0;
             bondedPairs = new Set();
+            molBondPairs = [];
             molBondOrders = [];
+            clusterGrid = null;
             molExtent = 60;
             chemPool = ATOM_POOL; // single atoms float around again, like before you made a molecule
         }
@@ -2380,10 +2521,17 @@
             const before = player.type.name;
             const pieces = [];      // [{ type, color }]: everything you were made of
             const released = [];    // things that were already whole particles
+            let totalPieces = 0;
             if (stage === 'molecule') {
                 const Zs = cluster.map(m => m.Z);
                 for (const s of stuck) Zs.push(...s.layout.Zs);
-                for (const Z of Zs) pieces.push(...atomSingles(Z, neutronsOf(Z), Z));
+                const maxBlast = (LOW_POWER || IS_MOBILE) ? 600 : 1800;
+                for (const Z of Zs) {
+                    const n = neutronsOf(Z);
+                    totalPieces += (Z + n) * 3 + Z;
+                    if (pieces.length < maxBlast) pieces.push(...atomSingles(Z, n, Z));
+                }
+                if (pieces.length > maxBlast) pieces.length = maxBlast;
             } else {
                 forming = null;
                 for (const q of cluster) {
@@ -2420,8 +2568,9 @@
                 released.push(e);
             }
             const spread = Math.sqrt(released.length) * 14; // lots of pieces: a bigger cloud
+            const inFree = new Set(free);
             for (const e of released) {
-                if (!free.includes(e)) free.push(e);
+                if (!inFree.has(e)) { inFree.add(e); free.push(e); }
                 const a = rand(-1.2, 1.2), sp = rand(260, 460);
                 const dx = ux * Math.cos(a) - uy * Math.sin(a), dy = ux * Math.sin(a) + uy * Math.cos(a);
                 const out = player.r + e.r + rand(10, 60 + spread);
@@ -2436,9 +2585,10 @@
             updateStats();
             if (selected === player) showInfo(player);
             const now = player.type.name;
+            const shownCount = Math.max(totalPieces, pieces.length + 1);
             showToast(`The ${name} blasted you apart!`, keepYou
                 ? 'Its light pushes grouped particles apart. Build things farther away from it!'
-                : `Your ${lowerName(before)} broke all the way down into ${pieces.length + 1} pieces, and you're ${aOrAn(now)} ${lowerName(now)} again. Build things farther away from it!`);
+                : `Your ${lowerName(before)} broke all the way down into ${shownCount.toLocaleString()} pieces, and you're ${aOrAn(now)} ${lowerName(now)} again. Build things farther away from it!`);
             return true;
         }
 
@@ -2447,7 +2597,7 @@
             const k = free.indexOf(p);
             if (k >= 0) free.splice(k, 1);
             if (selected === p) hideInfo();
-            player.parts.push({ type: p.type, color: p.color });
+            player.parts.push({ type: p.type, color: p.color, mass: massMeV(p) });
             const type = mixedTypeFor(player.parts);
             player.type = type;
             player.inner = type.inner;
@@ -2490,10 +2640,12 @@
             const { Z, N, E } = p.atom;
             const A = Z + N;
             const L = atomLayout(Z, N, E);
-            const onScreen = view.zoom; // how many screen pixels one world unit is
+            const k = p.isPlayer ? yourK() : 1; // physics off: a size you typed in for yourself
+            const onScreen = view.zoom * k; // how many screen pixels one world unit is
 
             ctx.save();
             ctx.translate(p.x, p.y);
+            if (k !== 1) ctx.scale(k, k);
 
             // Electron shells
             ctx.lineWidth = 1 / view.zoom;
@@ -2552,7 +2704,11 @@
         let stage = 'particles';   // becomes 'molecule' once you bond to another atom
         let atomsAppeared = false; // free atoms show up after you make your first atom
         let moleculeScreenR = 100; // how many screen pixels across your molecule should look
-        const MAX_MOLECULE_ATOMS = 200;
+        const MAX_MOLECULE_ATOMS = 200; // real physics cap & threshold for becoming space dust
+        // Physics off (with Become dust off): let molecules grow way bigger, capped for device memory/speed
+        const MAX_MOLECULE_ATOMS_OFF = (LOW_POWER || IS_MOBILE) ? 1500 : 4000;
+        const maxMoleculeAtoms = () => (!physicsOn && !dustGrowOn) ? MAX_MOLECULE_ATOMS_OFF : MAX_MOLECULE_ATOMS;
+        const BOND_KEY_STRIDE = 65536; // pair key stride for bondedPairs (safe well past 4,000 atoms)
 
         function groupOf(Z) {
             if (Z === 1) return 1;
@@ -2644,9 +2800,9 @@
             spriteCache.set(Z, sprite);
             return sprite;
         }
-        function drawAtomBall(Z, x, y) {
-            const s = atomSprite(Z);
-            ctx.drawImage(s.canvas, x - s.half, y - s.half, s.half * 2, s.half * 2);
+        function drawAtomBall(Z, x, y, k = 1) { // k: bigger or smaller than normal
+            const s = atomSprite(Z), h = s.half * k;
+            ctx.drawImage(s.canvas, x - h, y - h, h * 2, h * 2);
         }
 
         // --- Formulas ---
@@ -2811,8 +2967,11 @@
             e.chem = true; e.formula = formula; e.layout = layout;
             e.vx = Math.cos(ang) * speed; e.vy = Math.sin(ang) * speed;
             e.rot = rand(0, Math.PI * 2); e.rotSpeed = rand(-0.3, 0.3) / Math.sqrt(layout.Zs.length);
+            applyEditRule(e);
             return e;
         }
+        // Physics off: how much bigger (or smaller) than normal you made a free atom or molecule
+        const chemScale = (p) => p.sizeSet === undefined ? 1 : p.r / p.layout.radius;
 
         // --- What's floating around (how many of each) ---
         const COMMON_ATOMS = { H: 40, O: 20, C: 20, N: 14, He: 6, Si: 5, Cl: 5, Na: 5, S: 5, F: 4, P: 4,
@@ -2942,6 +3101,7 @@
 
         // You bonded with another atom: welcome to chemistry!
         function enterMoleculeStage(bondingWith) {
+            anniRespawn = null; anniGrace = 0; anniShield = 0;
             stage = 'molecule';
             if (isGiant(player.type)) { // a giant stays itself, just at the bigger scale
                 moleculeScreenR = 80;
@@ -2979,8 +3139,11 @@
         function canBond(c, p, i) {
             if (!physicsOn && isGiant(player.type)) return { ok: false }; // nothing bonds to it
             if (!physicsOn && !mergeOn) return { ok: false };                    // merging turned off: just bump
-            if (!dustGrowOn && stage === 'molecule' && cluster.length + p.layout.Zs.length > MAX_MOLECULE_ATOMS) {
-                return { ok: false, reason: 'Your molecule is as big as it can get (Become dust is off)' };
+            if (!dustGrowOn && stage === 'molecule' && cluster.length + p.layout.Zs.length > maxMoleculeAtoms()) {
+                const lim = maxMoleculeAtoms();
+                return { ok: false, reason: cluster.length >= lim
+                    ? `Your molecule reached the ${lim.toLocaleString()}-atom limit! (Turn Become dust ON to become space dust)`
+                    : `Too big for the ${lim.toLocaleString()}-atom limit — touch a smaller atom (${lim - cluster.length} left)` };
             }
             if (!physicsOn) { // anything bonds with anything
                 // A quark group snaps into a particle first; it can bond on the next touch
@@ -3020,11 +3183,24 @@
                 return { Z, chem: true, chemMember: true, bonded: true, r, mass: r * r, deg: p.layout.deg[k],
                          x: p.x + q.x * cos - q.y * sin, y: p.y + q.x * sin + q.y * cos, vx: p.vx, vy: p.vy };
             });
+            const baseIdx = cluster.length;
             cluster.push(...members);
             for (const [a, b] of p.layout.bonds) bonds.push([members[a], members[b]]);
             bonds.push([c, members[i]]);
             c.deg = (c.deg || 0) + 1;
             members[i].deg++;
+            if (clusterGrid) { // keep the active spatial grid fresh for the rest of this step
+                for (let k = 0; k < members.length; k++) {
+                    const m = members[k];
+                    m._ci = baseIdx + k;
+                    if (m.r > clusterMaxR) clusterMaxR = m.r;
+                    const cx = Math.floor(m.x / clusterGridCell), cy = Math.floor(m.y / clusterGridCell);
+                    const key = cx * CLUSTER_GRID_STRIDE + cy;
+                    let cell = clusterGrid.get(key);
+                    if (!cell) { cell = { cx, cy, items: [] }; clusterGrid.set(key, cell); }
+                    cell.items.push(m);
+                }
+            }
 
             const k = free.indexOf(p);
             if (k >= 0) free.splice(k, 1);
@@ -3033,14 +3209,72 @@
         }
 
         const discovered = new Set();
+        let molBondPairs = [];
         let molBondOrders = [];
         let bondedPairs = new Set(); // which atoms in your molecule are bonded (by cluster index)
+        // Spatial hash grid for large player molecules (keeps repulsion, overlap, and chemContact O(N),
+        // with a rotating per-cell cap so even worst-case wall pileups stay smooth and never freeze)
+        let clusterGrid = null, clusterGridCell = 160, clusterMaxR = 40, clusterStepTick = 0;
+        const CLUSTER_GRID_STRIDE = 100003;
+        const HALF_NEIGHBORS = [[1, 0], [-1, 1], [0, 1], [1, 1]];
+        const MAX_CELL_PEERS = 16;
+        function buildClusterGrid(cellMin) {
+            let maxR = 12;
+            const n = cluster.length;
+            for (let i = 0; i < n; i++) {
+                const q = cluster[i];
+                q._ci = i;
+                if (q.r > maxR) maxR = q.r;
+            }
+            clusterMaxR = maxR;
+            const C = Math.max(24, cellMin || (stage === 'molecule' ? Math.min(maxR * 3.8, 280) : maxR * 2 + 8));
+            clusterGridCell = C;
+            const invC = 1 / C;
+            const grid = new Map();
+            for (let i = 0; i < n; i++) {
+                const q = cluster[i];
+                const cx = Math.floor(q.x * invC), cy = Math.floor(q.y * invC);
+                const key = cx * CLUSTER_GRID_STRIDE + cy;
+                let cell = grid.get(key);
+                if (!cell) { cell = { cx, cy, items: [] }; grid.set(key, cell); }
+                cell.items.push(q);
+            }
+            clusterGrid = grid;
+            return grid;
+        }
+        function interactClusterPair(a, b, isMol, dt) {
+            let dx = b.x - a.x, dy = b.y - a.y;
+            const maxD = isMol ? (a.r + b.r) * 1.9 : (a.r + b.r + 6);
+            if (Math.abs(dx) > maxD || Math.abs(dy) > maxD) return;
+            if (Math.abs(dx) + Math.abs(dy) < 0.01) { dx = rand(-1, 1); dy = rand(-1, 1); }
+            const d2 = dx * dx + dy * dy;
+            if (d2 >= maxD * maxD) return;
+            const d = Math.sqrt(d2) || 0.001;
+            if (isMol) {
+                const ia = a._ci, ib = b._ci;
+                const key = ia < ib ? ia * BOND_KEY_STRIDE + ib : ib * BOND_KEY_STRIDE + ia;
+                if (!bondedPairs.has(key)) {
+                    const f = (maxD - d) * 25 * dt / d;
+                    const wa = (a.isPlayer ? 0.35 : 1) / Math.max(1, (a.deg || 1) * 0.25);
+                    const wb = (b.isPlayer ? 0.35 : 1) / Math.max(1, (b.deg || 1) * 0.25);
+                    a.vx -= dx * f * wa; a.vy -= dy * f * wa;
+                    b.vx += dx * f * wb; b.vy += dy * f * wb;
+                }
+            }
+            const min = a.r + b.r + 6;
+            if (d < min) {
+                const push = (min - d) / 2, nx = dx / d, ny = dy / d;
+                a.x -= nx * push; a.y -= ny * push;
+                b.x += nx * push; b.y += ny * push;
+            }
+        }
 
         function becomeMoleculeHere(formula) {
             const L = moleculeLayout(formula);
             cluster.length = 1;
             bonds.length = 0;
             stuck.length = 0;
+            clusterGrid = null;
             for (const k of ['color', 'inner', 'spin', 'spinSpeed', 'atom', 'parts']) delete player[k];
             const wasGiant = isGiant(player.type);
             player.chem = true;
@@ -3069,8 +3303,9 @@
             player.type = chemType(Zs, formula);
             const index = new Map(cluster.map((m, k) => [m, k]));
             const pairs = bonds.map(([a, b]) => [index.get(a), index.get(b)]);
+            molBondPairs = pairs;
             molBondOrders = bondOrders(Zs, pairs);
-            bondedPairs = new Set(pairs.map(([a, b]) => Math.min(a, b) * 1000 + Math.max(a, b)));
+            bondedPairs = new Set(pairs.map(([a, b]) => Math.min(a, b) * BOND_KEY_STRIDE + Math.max(a, b)));
 
             const t = player.type;
             const isNew = t.known && !discovered.has(formula);
@@ -3081,44 +3316,69 @@
             if (t.known) {
                 showToast(`You made ${t.name}!`, `${prettyFormula(formula)}${isNew ? ` · new discovery! (${discovered.size} of ${MOLECULES.length})` : ''}`);
             } else {
-                floaters.push({ x: player.x, y: player.y - player.r - 14, text: `New molecule: ${prettyFormula(formula)}`, born: performance.now() });
+                const pf = prettyFormula(formula);
+                const shortPf = pf.length > 36 ? pf.slice(0, 34) + '…' : pf;
+                floaters.push({ x: player.x, y: player.y - player.r - 14, text: `New molecule: ${shortPf}`, born: performance.now() });
             }
         }
 
         // Does a free molecule/atom touch the player's molecule? Bond or bump.
-        function chemContact(p) {
-            const L = p.layout;
-            const cos = Math.cos(p.rot), sin = Math.sin(p.rot);
-            for (const c of cluster) {
-                const reach0 = p.r + c.r;
-                const dx0 = p.x - c.x, dy0 = p.y - c.y;
-                if (Math.abs(dx0) > reach0 || Math.abs(dy0) > reach0 || dx0 * dx0 + dy0 * dy0 >= reach0 * reach0) continue;
-                for (let i = 0; i < L.Zs.length; i++) {
-                    const ax = p.x + L.pos[i].x * cos - L.pos[i].y * sin;
-                    const ay = p.y + L.pos[i].x * sin + L.pos[i].y * cos;
-                    const dx = ax - c.x, dy = ay - c.y;
-                    const reach = L.R[i] + c.r;
-                    if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
-                    const d = Math.hypot(dx, dy) || 0.001;
-                    if (d >= reach) continue;
+        function chemContactWithAtom(p, c, L, k, cos, sin) {
+            const reach0 = p.r + c.r;
+            const dx0 = p.x - c.x, dy0 = p.y - c.y;
+            if (Math.abs(dx0) > reach0 || Math.abs(dy0) > reach0 || dx0 * dx0 + dy0 * dy0 >= reach0 * reach0) return false;
+            for (let i = 0; i < L.Zs.length; i++) {
+                const ax = p.x + L.pos[i].x * cos - L.pos[i].y * sin;
+                const ay = p.y + L.pos[i].x * sin + L.pos[i].y * cos;
+                const dx = ax - c.x, dy = ay - c.y;
+                const reach = L.R[i] * k + c.r;
+                if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
+                const d = Math.hypot(dx, dy) || 0.001;
+                if (d >= reach) continue;
 
-                    const check = canBond(c, p, i);
-                    if (check.ok) { bondWith(p, i, c); return; }
-                    if (canStick(p)) { stickToYou(p); return; }
-                    if (check.reason) floatText(p, check.reason);
+                if (youAnnihilate() && annihilateWithYou(p, c)) return true;
+                const check = canBond(c, p, i);
+                if (check.ok) { bondWith(p, i, c); return true; }
+                if (canStick(p)) { stickToYou(p); return true; }
+                if (check.reason) floatText(p, check.reason);
 
-                    const nx = dx / d, ny = dy / d, overlap = reach - d;
-                    const total = p.mass + c.mass;
-                    p.x += nx * overlap * (c.mass / total); p.y += ny * overlap * (c.mass / total);
-                    c.x -= nx * overlap * (p.mass / total); c.y -= ny * overlap * (p.mass / total);
-                    const vn = (p.vx - c.vx) * nx + (p.vy - c.vy) * ny;
-                    if (vn < 0) {
-                        const j = -1.5 * vn / (1 / p.mass + 1 / c.mass);
-                        p.vx += (j / p.mass) * nx; p.vy += (j / p.mass) * ny;
-                        c.vx -= (j / c.mass) * nx; c.vy -= (j / c.mass) * ny;
-                    }
-                    return;
+                const nx = dx / d, ny = dy / d, overlap = reach - d;
+                const total = p.mass + c.mass;
+                p.x += nx * overlap * (c.mass / total); p.y += ny * overlap * (c.mass / total);
+                c.x -= nx * overlap * (p.mass / total); c.y -= ny * overlap * (p.mass / total);
+                const vn = (p.vx - c.vx) * nx + (p.vy - c.vy) * ny;
+                if (vn < 0) {
+                    const j = -1.5 * vn / (1 / p.mass + 1 / c.mass);
+                    p.vx += (j / p.mass) * nx; p.vy += (j / p.mass) * ny;
+                    c.vx -= (j / c.mass) * nx; c.vy -= (j / c.mass) * ny;
                 }
+                return true;
+            }
+            return false;
+        }
+        function chemContact(p) {
+            if (p.anniNoPlayerUntil && performance.now() < p.anniNoPlayerUntil) return;
+            const L = p.layout;
+            const k = chemScale(p);
+            const cos = Math.cos(p.rot) * k, sin = Math.sin(p.rot) * k;
+            if (cluster.length > 24 && clusterGrid) {
+                const reachMax = p.r + clusterMaxR, C = clusterGridCell;
+                const minCx = Math.floor((p.x - reachMax) / C), maxCx = Math.floor((p.x + reachMax) / C);
+                const minCy = Math.floor((p.y - reachMax) / C), maxCy = Math.floor((p.y + reachMax) / C);
+                for (let cx = minCx; cx <= maxCx; cx++) {
+                    for (let cy = minCy; cy <= maxCy; cy++) {
+                        const cell = clusterGrid.get(cx * CLUSTER_GRID_STRIDE + cy);
+                        if (!cell) continue;
+                        const list = cell.items;
+                        for (let j = 0; j < list.length; j++) {
+                            if (chemContactWithAtom(p, list[j], L, k, cos, sin)) return;
+                        }
+                    }
+                }
+                return;
+            }
+            for (const c of cluster) {
+                if (chemContactWithAtom(p, c, L, k, cos, sin)) return;
             }
         }
 
@@ -3156,44 +3416,101 @@
             updateStats();
         }
 
-        function drawBondSticks(pts, pairBonds, orders) {
+        // Batches all visible bond sticks into two stroke() calls (outer + inner),
+        // keeping multi-thousand-atom molecules smooth even on mobile devices.
+        function drawBondSticks(pts, pairBonds, orders, scale = 1, cull = null) { // scale: bigger or smaller than normal
+            if (!pairBonds.length) return;
+            const z = view.zoom || 1;
+            const simple = scale * z < 0.16; // zoomed far out: single crisp centerline per bond
+            let any = false;
             ctx.lineCap = 'round';
-            pairBonds.forEach(([i, j], k) => {
-                const a = pts[i], b = pts[j];
-                const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
-                const nx = -dy / len, ny = dx / len;
-                const order = orders[k] || 1;
-                const offs = order === 1 ? [0] : order === 2 ? [-6, 6] : [-9, 0, 9];
-                for (const o of offs) {
-                    ctx.beginPath();
-                    ctx.moveTo(a.x + nx * o, a.y + ny * o);
-                    ctx.lineTo(b.x + nx * o, b.y + ny * o);
-                    ctx.strokeStyle = '#4a4a55';
-                    ctx.lineWidth = 7;
-                    ctx.stroke();
-                    ctx.strokeStyle = '#c9cbd6';
-                    ctx.lineWidth = 3.5;
-                    ctx.stroke();
+            ctx.beginPath();
+            for (let k = 0; k < pairBonds.length; k++) {
+                const pair = pairBonds[k];
+                const a = pts[pair[0]], b = pts[pair[1]];
+                if (!a || !b) continue;
+                if (cull) {
+                    if (Math.max(a.x, b.x) < cull.minX || Math.min(a.x, b.x) > cull.maxX ||
+                        Math.max(a.y, b.y) < cull.minY || Math.min(a.y, b.y) > cull.maxY) continue;
                 }
-            });
+                any = true;
+                const order = simple ? 1 : (orders[k] || 1);
+                if (order === 1) {
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                } else {
+                    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+                    const nx = -dy / len, ny = dx / len;
+                    const offs = order === 2 ? [-6, 6] : [-9, 0, 9];
+                    for (let j = 0; j < offs.length; j++) {
+                        const ox = nx * offs[j] * scale, oy = ny * offs[j] * scale;
+                        ctx.moveTo(a.x + ox, a.y + oy);
+                        ctx.lineTo(b.x + ox, b.y + oy);
+                    }
+                }
+            }
+            if (!any) return;
+            ctx.strokeStyle = '#4a4a55';
+            ctx.lineWidth = simple ? Math.max(7 * scale, 2.2 / z) : 7 * scale;
+            ctx.stroke();
+            ctx.strokeStyle = '#c9cbd6';
+            ctx.lineWidth = simple ? Math.max(3.5 * scale, 1.1 / z) : 3.5 * scale;
+            ctx.stroke();
         }
 
         function drawMolecule(p, noLabel) {
             const L = p.layout;
             const cos = Math.cos(p.rot), sin = Math.sin(p.rot);
             const pts = L.pos.map(q => ({ x: p.x + q.x * cos - q.y * sin, y: p.y + q.x * sin + q.y * cos }));
+            const k = chemScale(p);
+            if (k !== 1) { // physics off: you resized it
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.scale(k, k);
+                ctx.translate(-p.x, -p.y);
+            }
             drawBondSticks(pts, L.bonds, L.orders);
             for (let i = 0; i < pts.length; i++) drawAtomBall(L.Zs[i], pts[i].x, pts[i].y);
+            if (k !== 1) ctx.restore();
             if (L.Zs.length > 1 && !noLabel && nameShown(p)) {
                 const fs = Math.max(14, 11 / view.zoom);
                 drawLabel(p.type.name, p.x, p.y + p.r + fs, fs, false, false);
             }
         }
 
-        function drawPlayerMolecule() {
-            const index = new Map(cluster.map((m, k) => [m, k]));
-            drawBondSticks(cluster, bonds.map(([a, b]) => [index.get(a), index.get(b)]), molBondOrders);
-            for (const m of cluster) drawAtomBall(m.Z, m.x, m.y);
+        function drawPlayerMolecule(camX, camY, viewW, viewH) {
+            const k = yourK(), z = view.zoom || 1; // physics off: a size you typed in for yourself
+            const pad = 120 * k + 40 / z;
+            const cull = camX !== undefined ? { minX: camX - pad, maxX: camX + viewW + pad, minY: camY - pad, maxY: camY + viewH + pad } : null;
+            drawBondSticks(cluster, molBondPairs, molBondOrders, k, cull);
+            const dotThresh = LOW_POWER ? 3 : 2.2; // zoomed way out: batch tiny atoms by color
+            let dots = null;
+            const minHalf = 1.1 / z;
+            for (let i = 0; i < cluster.length; i++) {
+                const m = cluster[i];
+                if (cull && (m.x < cull.minX || m.x > cull.maxX || m.y < cull.minY || m.y > cull.maxY)) continue;
+                if (m.r * k * z < dotThresh) {
+                    const col = atomColor(m.Z);
+                    if (!dots) dots = new Map();
+                    let list = dots.get(col);
+                    if (!list) { list = []; dots.set(col, list); }
+                    list.push(m);
+                } else {
+                    drawAtomBall(m.Z, m.x, m.y, k);
+                }
+            }
+            if (dots) {
+                for (const [col, list] of dots) {
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    for (let i = 0; i < list.length; i++) {
+                        const m = list[i], r = Math.max(m.r * k, minHalf);
+                        ctx.moveTo(m.x + r, m.y);
+                        ctx.arc(m.x, m.y, r, 0, Math.PI * 2);
+                    }
+                    ctx.fill();
+                }
+            }
         }
 
         // =====================================================================
@@ -3283,7 +3600,7 @@
         const remnantOf = p => p.isPlayer && dust?.blackHole ? REMNANTS.blackhole : p.remnant;
         const REMNANT_MERGE_PRIORITY = ['whitedwarf', 'neutron', 'pulsar', 'magnetar', 'quark', 'quarkpulsenatar'];
         const DUST_GRAVITY_TIER = 4; // boulders and up pull things in
-        const DUST_TYPES = DUST_TIERS.map(t => ({ id: 'dust', kind: 'dust', name: t.name, kindLabel: t.label, sym: '', info: { charge: '0', desc: t.desc } }));
+        const DUST_TYPES = DUST_TIERS.map((t, tier) => ({ id: 'dust', kind: 'dust', tier, name: t.name, kindLabel: t.label, sym: '', info: { charge: '0', desc: t.desc } }));
 
         const DUST_LOOKS = [
             { ...flat('#8a7f74', '#cfc4b8', '#3a332c'), what: 'Rock (silicate minerals, like sand)', density: 2700, rarity: 0 },
@@ -3361,7 +3678,7 @@
         const remnantSizeM = (remnant, kg) => remnant === REMNANTS.blackhole
             ? eventHorizonM(kg) : Math.cbrt(kg * 6 / (Math.PI * remnant.density));
         function sizeRemnant(p, remnant, kg) {
-            p.r = dustRForSize(remnantSizeM(remnant, kg));
+            p.r = dustRForSize(remnantSizeM(remnant, kg)) * (p.isPlayer ? yourK() : 1); // (a size you typed in sticks)
             p.massR = dustRForSize(Math.cbrt(kg * 6 / (Math.PI * 1330))); // an equal-mass star
             p.mass = p.massR * p.massR;
         }
@@ -3371,11 +3688,28 @@
             while (i + 1 < DUST_TIERS.length && size >= DUST_TIERS[i + 1].min) i++;
             return i;
         }
+        // Physics off: a size you type in never changes what something is. A pebble you
+        // make huge is still a pebble (and still looks like one). Resize yourself and you
+        // stay what you are, and so do the things around you: new ones keep coming at the
+        // sizes they did before (yourWorldR). You still get bigger and heavier as you eat;
+        // "Back to normal" lets you grow into new things again.
+        // (A black hole's size comes from its mass, so typing its mass counts as resizing it.)
+        function resizedInSpace() { return stage === 'dust' && (yourK() !== 1 || (!!dust.blackHole && yourPlus() !== 0)); }
+        const yourWorldR = () => resizedInSpace() ? you.worldR : player.r;
+        // What it is (you: what you are right now, which eating and losing mass update)
+        function sizeTierOf(p) {
+            if ((p.isPlayer || p.sizeSet !== undefined) && p.type.tier !== undefined) return p.type.tier;
+            return dustTierOf(p.r);
+        }
+        // What eating or losing mass makes you: by your size, but not while you're resized
+        const yourGrownTier = () => resizedInSpace() ? player.type.tier : dustTierOf(player.r);
         // Real mass: a ball of its real size, as heavy as what it's made of (kg/m³)
-        const dustDensity = (p) => p.isPlayer ? playerDensity(dustTierOf(p.r)) : p.look.density;
+        const dustDensity = (p) => p.isPlayer ? playerDensity(sizeTierOf(p)) : p.look.density;
         const dustVolume = (diameter) => Math.PI / 6 * diameter ** 3;
         // (debris from a tidal breakup carries its share of the real mass in kg)
-        const dustMassKg = (p) => (p.isPlayer && dust.blackHole) ? dust.bhKg : p.remnantKg ?? p.kg ?? dustDensity(p) * dustVolume(dustRealSize(p.r));
+        // (physics off: plus any extra mass you typed in for yourself)
+        const dustMassKg = (p) => (p.isPlayer && dust.blackHole) ? dust.bhKg : p.remnantKg ?? p.kg ??
+            Math.max(0, dustDensity(p) * dustVolume(dustRealSize(p.r)) + (p.isPlayer ? yourPlus() : 0));
         const EARTH_KG = 5.972e24, JUPITER_KG = 1.898e27, SUN_KG = 1.989e30;
         function formatMassKg(kg, short) {
             const fmt = (n, unit, long) => `${n.toLocaleString(undefined, n < 1 ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: n < 10 ? 1 : 0 })} ${unit}${long && !short ? ` (${long})` : ''}`;
@@ -3416,7 +3750,7 @@
         }
 
         function makeDustEntity(r, x, y) {
-            const speed = rand(0.1, 0.6) * player.r, ang = rand(0, Math.PI * 2);
+            const speed = rand(0.1, 0.6) * yourWorldR(), ang = rand(0, Math.PI * 2);
             return dustShape({
                 dust: true, x, y, r, mass: r * r,
                 vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed,
@@ -3448,15 +3782,16 @@
         function makeSpaceNeighbor(r, x, y, quiet) {
             if (!normalSpawns() && dustTierOf(r) === T_STAR) r = rollStarR(r);
             const p = makeDustEntity(r, x, y);
-            if (remnantOf(player) && r > player.r * 0.46 && Math.random() < 0.14) {
+            if (remnantOf(player) && r > yourWorldR() * 0.46 && Math.random() < 0.14) {
                 const remnant = pickSpawn(remnantNeighbors, r => r.rarity);
                 // Around a big black hole, other black holes come in all sizes too:
                 // swallowing them is how real black holes grow from stellar to supermassive
                 const bhNeighbor = remnant === REMNANTS.blackhole && dust.blackHole;
                 setRemnant(p, remnant, bhNeighbor ? SUN_KG * Math.max(3, bhSuns() * rand(0.05, 0.35)) : SUN_KG * rand(0.9, remnant.suns || 3.5));
             }
+            applyEditRule(p);
             if (!quiet) {
-                const remnant = remnantOf(p), tier = dustTierOf(p.r);
+                const remnant = remnantOf(p), tier = sizeTierOf(p);
                 announceRare(remnant ? remnant.rarity : p.look.rarity ?? 0, remnant ? remnant.name
                     : tier === T_STAR ? p.look.color : tier >= T_DWARF ? `${p.type.name} ${p.look.what.replace(/^.*, like /, 'like ')}` : p.type.name);
             }
@@ -3469,7 +3804,8 @@
         const STAR_CLASSES = WORLD_LOOKS[T_STAR].map((look, i, all) => ({ look, min: i ? all[i - 1].maxSuns : 0.08, max: Math.min(look.maxSuns, 40) }));
         function rollStarR(r) {
             let lo = r / 1.5, hi = r * 1.5;
-            if (r < player.r) hi = Math.min(hi, player.r * 0.95); else lo = Math.max(lo, player.r * 1.05);
+            const yourR = yourWorldR();
+            if (r < yourR) hi = Math.min(hi, yourR * 0.95); else lo = Math.max(lo, yourR * 1.05);
             const starMin = dustRForSize(DUST_TIERS[T_STAR].min);
             const options = [];
             for (const c of STAR_CLASSES) {
@@ -3483,14 +3819,14 @@
 
         // Mostly things smaller than you (food), plus a few bigger ones to dodge
         function dustSpawnRadius() {
-            const between = (a, b) => player.r * Math.exp(rand(Math.log(a), Math.log(b)));
+            const between = (a, b) => yourWorldR() * Math.exp(rand(Math.log(a), Math.log(b)));
             const u = Math.random();
             if (u < 0.5) return between(0.12, 0.4);
             if (u < (remnantOf(player) ? 0.96 : 0.88)) return between(0.4, 0.92); // big things are rarer around remnants
             if (remnantOf(player)) {
                 // A remnant is tiny for how heavy it is, so the bigger things around it
                 // are real planets and stars (up to 20 Suns), not ones scaled to you
-                const lo = Math.max(dustRealSize(player.r) * 1.2, 1e6), hi = sizeForSuns(20);
+                const lo = Math.max(dustRealSize(yourWorldR()) * 1.2, 1e6), hi = sizeForSuns(20);
                 if (lo < hi) return dustRForSize(Math.exp(rand(Math.log(lo), Math.log(hi))));
             }
             return between(1.15, 3);
@@ -3516,7 +3852,7 @@
                 if (p.falling) continue; // spiraling into you
                 if (p.rocheFragment && !cleanupOn) continue;
                 const d = Math.hypot(p.x - player.x, p.y - player.y);
-                if (d > Math.max(field * 1.4, dust.keepR) || (p.r < player.r * 0.04 && d > dust.keepR)) {
+                if (d > Math.max(field * 1.4, dust.keepR) || (p.r < yourWorldR() * 0.04 && d > dust.keepR)) {
                     if (selected === p) hideInfo();
                     if (p === playerOrbit?.target) playerOrbit = null;
                     free.splice(k, 1);
@@ -3543,7 +3879,7 @@
             for (let missing = DUST.count - ordinary; missing > 0; missing--) {
                 const r = dustSpawnRadius(), ang = rand(0, Math.PI * 2);
                 if (rollSpaceNebula()) { // once in a while, a whole nebula instead
-                    const n = addSpaceNebula(player.r * rand(5, 10), Math.max(seen, usual) * 1.05, outer);
+                    const n = addSpaceNebula(yourWorldR() * rand(5, 10), Math.max(seen, usual) * 1.05, outer);
                     if (!fillView) announceRare(n.kind.rarity, n.kind.name);
                     continue;
                 }
@@ -3553,6 +3889,7 @@
         }
 
         function enterDustStage(quiet) {
+            anniRespawn = null; anniGrace = 0; anniShield = 0;
             const b = clusterBounds();
             stage = 'dust';
             document.body.classList.remove('in-nebula');
@@ -3580,7 +3917,9 @@
             stuck.length = 0;
             bonds.length = 0;
             bondedPairs = new Set();
+            molBondPairs = [];
             molBondOrders = [];
+            clusterGrid = null;
             dust = { r0: player.r, tier: 0, won: false, timer: 0.2, bgX: 0, bgY: 0 };
             player.type = DUST_TYPES[0];
 
@@ -3592,7 +3931,8 @@
             showCleanupButton();
             updateStats();
             updateNebulaButton();
-            if (!quiet) showToast('You became a dust grain!', 'Your molecule gathered with trillions of others into a speck of space dust. Eat dust smaller than you to grow into planets, and then a star!');
+            if (!quiet) showToast('You became a dust grain!', 'Your molecule gathered with trillions of others into a speck of space dust. Eat dust smaller than you to grow into planets, and then a star!' +
+                (!physicsOn ? ` (Tip: turn Become dust OFF to build mega-molecules up to ${MAX_MOLECULE_ATOMS_OFF.toLocaleString()} atoms!)` : ''));
         }
 
         // Touching dust: eat it if it's smaller than you, bump it if it's bigger
@@ -3717,7 +4057,7 @@
             const p = big.p, q = small.p;
             const total = p.mass + q.mass;
             const share = q.mass / total;
-            const tier = dustTierOf(p.r);
+            const tier = sizeTierOf(p);
             const inspect = selected === p || selected === q;
             p.vx += (q.vx - p.vx) * share;
             p.vy += (q.vy - p.vy) * share;
@@ -3731,7 +4071,7 @@
             if (p.kg !== undefined || q.kg !== undefined) p.kg = dustMassKg(p) + dustMassKg(q);
             p.mass = total;
             p.r = Math.sqrt(total);
-            const next = dustTierOf(p.r);
+            const next = sizeTierOf(p);
             if (next !== tier && !p.starGas) {
                 p.look = pickDustLook(next, p.r);
                 p.type = DUST_TYPES[next];
@@ -3765,7 +4105,9 @@
                 const incoming = main === p ? qKg : pKg;
                 kg = dustMassKg(main) + Math.min(incoming * 0.15, SUN_KG * 0.04); // most of a star that hits it splashes away
             }
-            const collapse = kg > (result.maxSuns || Infinity) * SUN_KG;
+            // (physics off: a mass you typed in doesn't crush it into something else)
+            const typedMass = [p, q].some(o => o.isPlayer ? yourPlus() !== 0 : o.massSet !== undefined);
+            const collapse = !typedMass && kg > (result.maxSuns || Infinity) * SUN_KG;
             if (collapse) {
                 // Too heavy: a white dwarf crushes into a neutron star, anything heavier into a black hole
                 result = REMNANTS[result.collapseTo] || REMNANTS.blackhole;
@@ -3945,7 +4287,7 @@
             p.falling = true;
             delete p.orbit;
             if (playerOrbit && playerOrbit.target === p) playerOrbit = null;
-            if (dustTierOf(p.r) === T_STAR) p.wasStar = true;
+            if (sizeTierOf(p) === T_STAR) p.wasStar = true;
             // It goes around and around, closer each time, instead of dropping straight in
             const dx = p.x - player.x, dy = p.y - player.y;
             const turn = dx * (p.vy - player.vy) - dy * (p.vx - player.vx);
@@ -3987,7 +4329,7 @@
             if (dust.blackHole) {
                 // Black holes keep everything that falls in
                 dust.bhKg += dustMassKg(p);
-                if (p.wasStar || dustTierOf(p.r) === T_STAR) dust.starsEaten++;
+                if (p.wasStar || sizeTierOf(p) === T_STAR) dust.starsEaten++;
                 sizeRemnant(player, REMNANTS.blackhole, dust.bhKg);
                 updateStats();
                 if (selected === player) showInfo(player);
@@ -3995,17 +4337,18 @@
             }
             // You grow by the amount you ate. Stars grow slowly: their light
             // pushes most of what falls in back out into space.
-            const keep = dustTierOf(player.r) >= T_STAR ? 0.4 : 1;
-            player.r = Math.hypot(player.r, p.r * keep);
+            // (Physics off, with a mass you typed in: you grow by that much mass instead.)
+            const keep = sizeTierOf(player) >= T_STAR ? 0.4 : 1;
+            player.r = Math.hypot(player.r, (p.massSet !== undefined ? p.massR : p.r) * keep);
             player.mass = player.r * player.r;
 
-            let tier = dustTierOf(player.r);
+            let tier = yourGrownTier();
             if (tier >= T_GAS && dust.tier < T_GAS) {
                 // Same mass, but gas takes up far more room than rock: puff up!
                 const grow = Math.cbrt(playerDensity(T_ROCKY) / playerDensity(T_GAS));
                 player.r *= Math.pow(grow, 1 / DUST_EXP);
                 player.mass = player.r * player.r;
-                tier = dustTierOf(player.r);
+                tier = yourGrownTier();
             }
             player.type = DUST_TYPES[tier];
             if (tier > dust.tier) {
@@ -4020,8 +4363,8 @@
                 } else {
                     showToast(`You're ${aOrAn(t.name)} ${t.name.toLowerCase()} now!`, `About ${formatSize(dustRealSize(player.r))} across`);
                 }
-            } else if (tier === T_STAR) {
-                // Stars change color as they get heavier
+            } else if (tier === T_STAR && !resizedInSpace()) {
+                // Stars change color as they get heavier (not while you're resized: you stay the star you are)
                 const look = starLookFor(dustRealSize(player.r));
                 if (look !== player.look) {
                     player.look = look;
@@ -4048,7 +4391,7 @@
             return remnantNeighbors.filter(r => r === REMNANTS.blackhole ? suns >= BLACK_HOLE_SUNS : !r.wd && suns < NEUTRON_MAX_SUNS);
         }
         function starEndings() {
-            if (stage !== 'dust' || remnantOf(player) || dustTierOf(player.r) !== T_STAR) return [];
+            if (stage !== 'dust' || remnantOf(player) || sizeTierOf(player) !== T_STAR) return [];
             return endingsFor(dustMassKg(player));
         }
         const supernovaReady = () => starEndings().length > 0;
@@ -4531,7 +4874,7 @@
         }
 
         function dustPath(p) {
-            const tier = dustTierOf(p.r);
+            const tier = sizeTierOf(p);
             ctx.beginPath();
             if (tier <= 1) {
                 // Fluffy dust: little specks stuck together
@@ -4692,7 +5035,7 @@
                 if (!p.isPlayer && r * view.zoom > 10) drawLabel(remnant.name, p.x, p.y + r + 12 / view.zoom, 12 / view.zoom, false, false);
                 return;
             }
-            const worldTier = dustTierOf(r);
+            const worldTier = sizeTierOf(p);
             if (worldTier >= T_DWARF) { drawWorld(p, worldTier); drawTooBig(p); return; }
             // The light comes from the same side for everything, however it spins
             const g = ctx.createRadialGradient(p.x - r * 0.35, p.y - r * 0.4, r * 0.1, p.x, p.y, r * 1.1);
@@ -4738,15 +5081,17 @@
                 infoSwatch.textContent = '';
                 infoFacts.replaceChildren();
                 addFact('Mass', formatMassKg(kg));
+                const resized = p.isPlayer ? yourK() !== 1 : p.sizeSet !== undefined; // physics off: you typed in a new size
                 if (blackHole) {
-                    addFact('Event horizon', `About ${formatSize(eventHorizonM(kg))} across`);
-                    const cls = blackHoleClass(kg / SUN_KG);
+                    addFact('Event horizon', `About ${formatSize(resized ? dustRealSize(p.r) : eventHorizonM(kg))} across`);
+                    // (physics off: a mass you typed in doesn't change what kind it is)
+                    const cls = blackHoleClass(p.isPlayer ? bhSuns() : (p.massSet !== undefined && p.editOrig ? p.editOrig.remnantKg : kg) / SUN_KG);
                     addFact('Kind', cls[0].toUpperCase() + cls.slice(1) + (cls === 'stellar-mass' ? ` (${IMBH_SUNS} Suns makes it intermediate-mass)`
                         : cls === 'intermediate-mass' ? ` (${SMBH_SUNS.toLocaleString()} Suns makes it supermassive)` : ''));
                     if (p.isPlayer) addFact('Stars eaten', dust.starsEaten);
-                    if (p.isPlayer && dust.system) addFact('Around you', `${dust.system.label} (about ${formatBig(realStarCount(dust.system, kg / SUN_KG))} stars in real life)`);
+                    if (p.isPlayer && dust.system) addFact('Around you', `${dust.system.label} (about ${formatBig(realStarCount(dust.system, bhSuns()))} stars in real life)`);
                 } else {
-                    const size = Math.cbrt(kg * 6 / (Math.PI * remnant.density));
+                    const size = resized ? dustRealSize(p.r) : Math.cbrt(kg * 6 / (Math.PI * remnant.density));
                     addFact('Size', `About ${formatSize(size)} across`);
                     if (remnant.beams) addFact('Beams', 'Two rotating beams');
                     if (remnant.magnetic) addFact('Magnetic field', remnant.magnetic > 1 ? 'Extreme hybrid field' : 'Very strong');
@@ -4767,7 +5112,7 @@
             addFact('Mass', formatMassKg(dustMassKg(p)));
             addFact('Made of', look.what);
             if (p.isPlayer) {
-                const next = DUST_TIERS[dustTierOf(p.r) + 1];
+                const next = DUST_TIERS[sizeTierOf(p) + 1];
                 addFact('Next', next ? `${next.name} at ${formatSize(next.min)} across` : starNextText(true));
             } else {
                 const yours = remnantOf(player);
@@ -4900,7 +5245,7 @@
         // Nebulas show up once you're a star (or what's left of one): they're
         // light-years across, so they'd hide everything smaller
         const rollSpaceNebula = () => stage === 'dust' && spaceNebulas.length < 2 &&
-            (remnantOf(player) || dustTierOf(player.r) >= T_STAR) && Math.random() < nebulaChance();
+            (remnantOf(player) || sizeTierOf(player) >= T_STAR) && Math.random() < nebulaChance();
         function addSpaceNebula(r, inner, outer, kind = rollByRarity(NEBULA_KINDS, k => k.rarity), ly = rand(...kind.ly)) {
             const ang = rand(0, Math.PI * 2), d = Math.sqrt(rand(inner * inner, Math.max(inner, outer) ** 2)) + r;
             const drift = rand(0, Math.PI * 2), speed = player.r * rand(0.05, 0.15);
@@ -5015,7 +5360,7 @@
                 }
                 if (spaceNebulas.length < 3 && Math.random() < nebulaChance() * 3) {
                     const kind = rollByRarity(NEBULA_KINDS, k => k.rarity), ly = rand(...kind.ly);
-                    const r = player.r * Math.min(2.5, Math.max(0.1, ly / neb.ly));
+                    const r = player.r * Math.min(2.5, Math.max(0.1, ly / (neb.ly / yourK()))); // (not a size you typed in)
                     addSpaceNebula(r, seen * 1.1, seen * 3, kind, ly);
                     announceRare(kind.rarity, kind.name);
                 }
@@ -5105,6 +5450,7 @@
 
         // Become your nebula (a new one the first time), right where it was
         function enterNebulaStage() {
+            anniRespawn = null; anniGrace = 0; anniShield = 0;
             const fresh = !neb;
             if (fresh) neb = makeHomeNebula();
             stage = 'nebula';
@@ -5126,7 +5472,9 @@
             bonds.length = 0;
             stuck.length = 0;
             bondedPairs = new Set();
+            molBondPairs = [];
             molBondOrders = [];
+            clusterGrid = null;
             free.length = 0;
             spaceNebulas.length = 0;
             neb.playing = null;
@@ -5151,6 +5499,7 @@
 
         // Jump to being this big (real meters across) in the space world
         function setSpaceSize(size) {
+            forgetYourEdits();
             delete player.remnant;
             delete player.remnantKg;
             delete player.massR;
@@ -5279,7 +5628,10 @@
         const IMBH_SUNS = 100, SMBH_SUNS = 1e5, UMBH_SUNS = 1e10;
         const clusterBtn = document.getElementById('cluster-btn');
         const galaxyBtn = document.getElementById('galaxy-btn');
-        const bhSuns = () => dust.bhKg / SUN_KG;
+        // What kind of black hole you are (stellar, supermassive...) and everything that
+        // goes with it. Physics off: a mass you typed in changes how heavy and how big
+        // you are, but not what kind of black hole you are.
+        const bhSuns = () => Math.max(dust.bhKg - yourPlus(), 1) / SUN_KG;
         const blackHoleClass = (suns) => suns >= UMBH_SUNS ? 'ultramassive' : suns >= SMBH_SUNS ? 'supermassive'
             : suns >= IMBH_SUNS ? 'intermediate-mass' : 'stellar-mass';
         const clampTo = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -5603,7 +5955,7 @@
                 does: 'A shockwave from a faraway supernova blasts gas out of your nebula, but the squeeze also sets off a new star',
                 basis: 'Supernova shockwaves squeeze gas clouds, which can trigger new stars to form' },
             nullon: { scale: 'mystery', name: 'Nullon', sym: 'Ø', color: '#7a3cff', eatable: false,
-                does: 'Pulls in everything near it and drinks up its mass: watch things shrink and stream into it! It drains you too. Only an Ocamathron\'s light or Hyper Pulse can destroy it, and then everything it stole bursts back out',
+                does: 'Pulls in everything inside its dashed circle and drinks up its mass: watch things shrink and stream into it! Get inside its circle and it drags you in and eats you. Only an Ocamathron\'s light or Hyper Pulse can destroy it, and then everything it stole bursts back out',
                 basis: 'Made up! It\'s a mystery particle, so it only exists with physics off' },
         };
         for (const [id, def] of Object.entries(ENEMY_DEFS)) Object.assign(def, { id, kind: 'enemy' });
@@ -5629,7 +5981,7 @@
             if (stage === 'molecule') return 'molecule';
             if (stage === 'nebula') return 'nebula';
             if (dust.blackHole) return 'blackhole';
-            return remnantOf(player) || dustTierOf(player.r) >= T_STAR ? 'star' : 'dust';
+            return remnantOf(player) || sizeTierOf(player) >= T_STAR ? 'star' : 'dust';
         }
         const enemyPx = () => 1 / camera.zoom; // world units in one screen pixel
         const screenHalf = () => Math.hypot(window.innerWidth, window.innerHeight) / 2 / camera.zoom;
@@ -5639,6 +5991,13 @@
             if (stage === 'dust' || stage === 'nebula') return { x: player.x, y: player.y, r: player.r };
             const b = clusterBounds();
             return { x: b.cx, y: b.cy, r: Math.max(player.r, b.extent) };
+        }
+        // How big you'd be without a size you typed in for yourself (physics off). New
+        // things are sized from this, so changing yourself never changes what spawns.
+        function yourUntypedR() {
+            if (stage === 'dust') return yourWorldR();
+            if (stage === 'nebula') return player.r; // (a nebula's typed size is its light-years, not this)
+            return youNow().r / yourK();
         }
         const enemyLive = (e) => e.kind === 'nullon' ? !physicsOn : physicsOn;
         const canEat = (e, you) => e.def.eatable !== false && !e.event &&
@@ -5684,7 +6043,7 @@
                     Object.assign(e, { x: you.x + ux * half * 1.6, y: you.y + uy * half * 1.6, R: 0, spdPx: kind === 'nebshock' ? 800 : 700,
                         bandPx: 90, endF: 3.2 });
                 } else if (kind === 'supernova') {
-                    Object.assign(e, { x: you.x + ux * half * 0.55, y: you.y + uy * half * 0.55, sr: you.r * rand(0.6, 1), warn: 2.2, R: 0,
+                    Object.assign(e, { x: you.x + ux * half * 0.55, y: you.y + uy * half * 0.55, sr: yourUntypedR() * rand(0.6, 1), warn: 2.2, R: 0,
                         spdPx: 900, bandPx: 100, endF: 2.2, flash: 0 });
                 } else { // a beam (a gamma-ray burst, or a quasar's twin jets) from far away
                     const sx = you.x + ux * half * 1.7, sy = you.y + uy * half * 1.7;
@@ -5695,9 +6054,10 @@
                 enemies.push(e);
                 return e;
             }
-            const r = kind === 'nullon' ? Math.max(30, you.r) * rand(1, 1.3)
+            const sizeR = yourUntypedR(); // (not a size you typed in for yourself)
+            const r = kind === 'nullon' ? Math.max(30, sizeR) * rand(1, 1.3)
                 : kind === 'photoevap' ? player.r * 0.07
-                : def.size ? you.r * rand(def.size[0], def.size[1]) : you.r * 0.3;
+                : def.size ? sizeR * rand(def.size[0], def.size[1]) : sizeR * 0.3;
             let x, y;
             if (near) {
                 const a = rand(0, E_TAU), d = you.r * 3 + r * 2 + 120 * px;
@@ -5707,7 +6067,7 @@
                 const n = 5 + Math.floor(Math.random() * 3), a = Math.atan2(you.y - y, you.x - x);
                 let first = null;
                 for (let i = 0; i < n; i++) {
-                    const e = make(x + rand(-3, 3) * you.r, y + rand(-3, 3) * you.r, you.r * rand(def.size[0], def.size[1]));
+                    const e = make(x + rand(-3, 3) * you.r, y + rand(-3, 3) * you.r, sizeR * rand(def.size[0], def.size[1]));
                     const aa = a + rand(-0.12, 0.12), s = def.speed * px * rand(0.85, 1.15);
                     e.vx = Math.cos(aa) * s; e.vy = Math.sin(aa) * s;
                     e.life = 30;
@@ -5729,7 +6089,7 @@
                 e.life = 25;
             }
             if (kind === 'rivalbh') {
-                e.kg = dust.bhKg * Math.exp(rand(Math.log(0.3), Math.log(3)));
+                e.kg = bhSuns() * SUN_KG * Math.exp(rand(Math.log(0.3), Math.log(3)));
                 e.r = dustRForSize(eventHorizonM(e.kg));
             }
             if (kind === 'nullon') { e.r0 = e.r; e.stolen = []; e.victims = []; }
@@ -5767,7 +6127,7 @@
             if (!enemiesOn) { if (enemies.length) clearEnemies(); return; }
             // (measured by your size too, so zooming way in doesn't make nearby enemies count as far away)
             const scale = enemyScale(), half = Math.max(screenHalf(), youNow().r * 8);
-            const nullonOk = !physicsOn && giantsOn && boxed();
+            const nullonOk = !physicsOn && giantsOn && boxed() && player.type !== NULLON; // (none while you're one)
             for (const e of enemies) {
                 if (e.gone || e.event) continue;
                 const d = Math.hypot(e.x - player.x, e.y - player.y);
@@ -5828,14 +6188,21 @@
         // Take these atoms out of your molecule, and anything left hanging on by nothing
         function dropAtoms(list, e) {
             const out = new Set(list), keep = new Set([player]), todo = [player];
+            const adj = new Map();
+            for (const [x, y] of bonds) {
+                let lx = adj.get(x); if (!lx) { lx = []; adj.set(x, lx); } lx.push(y);
+                let ly = adj.get(y); if (!ly) { ly = []; adj.set(y, ly); } ly.push(x);
+            }
             while (todo.length) {
                 const c = todo.pop();
-                for (const [x, y] of bonds) {
-                    const o = x === c ? y : y === c ? x : null;
-                    if (o && !out.has(o) && !keep.has(o)) { keep.add(o); todo.push(o); }
+                for (const o of adj.get(c) || []) {
+                    if (!out.has(o) && !keep.has(o)) { keep.add(o); todo.push(o); }
                 }
             }
-            const drop = cluster.filter(m => !keep.has(m));
+            const drop = [], kept = [];
+            for (const m of cluster) { if (keep.has(m)) kept.push(m); else drop.push(m); }
+            cluster.length = 0;
+            cluster.push(...kept);
             for (let k = bonds.length - 1; k >= 0; k--) {
                 const [a, b] = bonds[k];
                 if (keep.has(a) && keep.has(b)) continue;
@@ -5843,12 +6210,14 @@
                 if (keep.has(b)) b.deg = Math.max(0, (b.deg || 0) - 1);
                 bonds.splice(k, 1);
             }
-            for (const m of drop) {
-                cluster.splice(cluster.indexOf(m), 1);
+            const maxFling = Math.min(drop.length, 60);
+            for (let i = 0; i < maxFling; i++) {
+                const m = drop[i];
                 const atom = makeChemEntity(ELEMENTS[m.Z - 1][0], m.x, m.y);
                 atom.shard = true;
                 free.push(fling(atom, e, 260));
             }
+            clusterGrid = null;
             refreshMolecule(false);
             return drop.length;
         }
@@ -5875,7 +6244,9 @@
             if (stage !== 'molecule' || cluster.length < 3) return losePiece(e);
             const cuts = [], next = new Map(cluster.map(m => [m, []])); // each atom's bonds: [neighbor, bond number]
             bonds.forEach(([a, b], k) => { next.get(a)?.push([b, k]); next.get(b)?.push([a, k]); });
-            bonds.forEach((_, k) => {
+            const maxSamples = bonds.length > 200 ? 16 : 40;
+            const stride = bonds.length > maxSamples ? Math.max(1, Math.floor(bonds.length / maxSamples)) : 1;
+            for (let k = 0; k < bonds.length; k += stride) {
                 // everything still joined to you if bond k is cut
                 const side = new Set([player]), todo = [player];
                 while (todo.length) {
@@ -5885,7 +6256,7 @@
                 }
                 const other = cluster.length - side.size;
                 if (other >= 1 && other <= side.size) cuts.push(side);
-            });
+            }
             if (!cuts.length) return knockFromMolecule(e);
             const keep = pickAny(cuts), n = dropAtoms(cluster.filter(m => !keep.has(m)), e);
             return `Snip! −${n} atom${n > 1 ? 's' : ''}`;
@@ -5938,17 +6309,17 @@
                 sizeRemnant(player, player.remnant, player.remnantKg);
             } else {
                 if (player.r <= dust.r0 * 1.01) return null;
-                const before = dustTierOf(player.r), chunk = player.r * Math.sqrt(frac);
+                const before = sizeTierOf(player), chunk = yourWorldR() * Math.sqrt(frac);
                 player.r = Math.max(dust.r0, player.r * Math.sqrt(1 - frac));
                 player.mass = player.r * player.r;
-                const tier = dustTierOf(player.r);
+                const tier = yourGrownTier();
                 if (tier !== before) {
                     dust.tier = tier;
                     player.type = DUST_TYPES[tier];
                     player.look = tier >= T_DWARF ? pickDustLook(tier, player.r) : DUST_LOOKS[0];
                     showToast(`You shrank into ${aOrAn(player.type.name)} ${player.type.name.toLowerCase()}!`,
                         `The ${e.def.name.toLowerCase()} knocked a lot off you. Eat things smaller than you to grow back!`);
-                } else if (tier === T_STAR) player.look = starLookFor(dustRealSize(player.r));
+                } else if (tier === T_STAR && !resizedInSpace()) player.look = starLookFor(dustRealSize(player.r));
                 // a chunk of you flies off (fast, and too hot to swallow straight back for a moment)
                 const bit = fling(makeDustEntity(chunk, player.x, player.y), e, 650);
                 bit.rocheGrace = 2.5;
@@ -6072,41 +6443,773 @@
         function ringReaches(e, you) {
             return !e.hit && Math.abs(Math.hypot(you.x - e.x, you.y - e.y) - e.R) < e.band / 2 + you.r;
         }
+        // A Nullon (n: one on the map, or you) pulls in everything inside its dashed
+        // circle. Things shrink as their mass streams into it, and it swallows whatever
+        // reaches its middle. onEat(q) runs for each thing it swallows.
+        function nullonPull(n, dt, px, onEat) {
+            const R = n.r * NULLON_REACH, eaten = [];
+            n.victims.length = 0;
+            for (const q of free) {
+                const qx = n.x - q.x, qy = n.y - q.y;
+                if (Math.abs(qx) > R || Math.abs(qy) > R) continue;
+                if (q.huge || q.type === ZEPHYR || q.orbit || q.falling || q.burning !== undefined) continue;
+                const qd = Math.hypot(qx, qy) || 1;
+                if (qd > R) continue;
+                if (n.victims.length < 24) n.victims.push(q);
+                // slowly, so you can watch it happen
+                const pullV = (25 + 80 * (1 - qd / R)) * px, kk = 1 - Math.exp(-2 * dt);
+                q.vx += (qx / qd * pullV - q.vx) * kk;
+                q.vy += (qy / qd * pullV - q.vy) * kk;
+                if (!q.chem) q.r = Math.max(0.5, q.r * Math.exp(-0.3 * dt));
+                if (qd < n.r * 0.8 || (!q.chem && q.r < q.type.radius * 0.25)) eaten.push(q);
+            }
+            for (const q of eaten) {
+                removeFree(q);
+                if (n.stolen.length < 40) n.stolen.push(q.chem ? { formula: q.formula } : { type: q.type, color: q.color });
+                onEat(q);
+            }
+        }
         function stepNullon(e, dt, you, px, live) {
             if (!live) { removeEnemy(e); return; }
             const dx = you.x - e.x, dy = you.y - e.y, d = Math.hypot(dx, dy) || 1;
             const k = 1 - Math.exp(-dt);
             e.vx += (dx / d * 35 * px - e.vx) * k; e.vy += (dy / d * 35 * px - e.vy) * k; // drifts your way
             e.rot = (e.rot || 0) + dt * 1.2;
-            // Everything nearby gets pulled in and shrinks as its mass streams into the Nullon
-            const R = e.r * 6, eaten = [];
-            e.victims.length = 0;
-            for (const q of free) {
-                const qx = e.x - q.x, qy = e.y - q.y;
-                if (Math.abs(qx) > R || Math.abs(qy) > R) continue;
-                if (q.huge || q.type === ZEPHYR || q.orbit || q.falling || q.burning !== undefined) continue;
-                const qd = Math.hypot(qx, qy) || 1;
-                if (qd > R) continue;
-                if (e.victims.length < 24) e.victims.push(q);
-                // slowly, so you can watch it happen
-                const pullV = (25 + 80 * (1 - qd / R)) * px, kk = 1 - Math.exp(-2 * dt);
-                q.vx += (qx / qd * pullV - q.vx) * kk;
-                q.vy += (qy / qd * pullV - q.vy) * kk;
-                if (!q.chem) q.r = Math.max(0.5, q.r * Math.exp(-0.3 * dt));
-                if (qd < e.r * 0.8 || (!q.chem && q.r < q.type.radius * 0.25)) eaten.push(q);
+            nullonPull(e, dt, px, q => { e.r = Math.min(e.r0 * 3, Math.hypot(e.r, q.r * 0.35)); });
+            // ...you too. Once your middle is inside its circle it drags you in, faster than
+            // you can fly, and when you reach its middle it eats you. (Mystery particles,
+            // like the Ocamathron, are too much for it.)
+            const R = e.r * NULLON_REACH;
+            e.drinkingYou = player.type.kind !== 'mystery' && d < R + you.r;
+            if (!e.drinkingYou || d >= R) return;
+            playerOrbit = null; // it rips you out of any orbit
+            const v = NULLON_GRAB * px * (player.type.ftl ? 2.5 : 1) * (2 - d / R) * dt;
+            for (const q of cluster) { q.x -= dx / d * v; q.y -= dy / d * v; }
+            if (d < e.r * 0.8) nullonEatsYou(e);
+        }
+        // Everything you're made of, as things a Nullon can hold (and spit back out)
+        function yourPieces() {
+            const out = [];
+            const add = (id, n) => { const type = TYPES.find(t => t.id === id); for (let i = 0; i < n; i++) out.push({ type }); };
+            if (stage === 'molecule') {
+                for (const m of cluster) if (m.Z) out.push({ formula: ELEMENTS[m.Z - 1][0] });
+                for (const s of stuck) out.push({ formula: s.formula });
+                return out;
             }
-            for (const q of eaten) {
-                removeFree(q);
-                if (e.stolen.length < 40) e.stolen.push(q.chem ? { formula: q.formula } : { type: q.type, color: q.color });
-                e.r = Math.min(e.r0 * 3, Math.hypot(e.r, q.r * 0.35));
+            for (const q of cluster) if (q !== player && TYPES.includes(q.type)) out.push({ type: q.type, color: q.color });
+            if (player.atom) { add('proton', player.atom.Z); add('neutron', player.atom.N); add('electron', player.atom.E); }
+            else if (player.parts) for (const s of player.parts) { if (TYPES.includes(s.type)) out.push({ type: s.type, color: s.color }); }
+            else if (TYPES.includes(player.type)) out.push({ type: player.type, color: player.color });
+            return out;
+        }
+        // A Nullon ate you! Everything you were made of is inside it now (it all bursts
+        // back out if an Ocamathron destroys it), and you start again as what you started
+        // the game as, far away from it.
+        function nullonEatsYou(e) {
+            const before = player.type.name;
+            for (const s of yourPieces()) { if (e.stolen.length >= 40) break; e.stolen.push(s); }
+            e.r = Math.min(e.r0 * 3, Math.hypot(e.r, youNow().r * 0.5));
+            boom(e, '#b07aff');
+            if (stage === 'molecule') backToQuarkWorld();
+            else { forming = null; cluster.length = 1; bonds.length = 0; }
+            startAgainAwayFrom(e.x, e.y, e.r * NULLON_REACH * 2 + 1500);
+            hurtFlash = performance.now();
+            const now = player.type.name;
+            showToast('The Nullon ate you!', `It swallowed your ${lowerName(before)}. You're ${aOrAn(now)} ${lowerName(now)} again, somewhere else. Stay out of its circle!`);
+            if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+        }
+        // A Nullon (n: one on the map, or you): a dark hole with swirls, mass streaming in
+        // from everything it's drinking (and from you, if you're caught), and its dashed circle
+        function drawNullon(n, rot, time, px, caught) {
+            for (const v of n.victims) {
+                ctx.strokeStyle = 'rgba(150, 90, 255, 0.18)';
+                ctx.lineWidth = Math.max(1 * px, v.r * 0.3);
+                ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(n.x, n.y); ctx.stroke();
+                drawStream(v.x, v.y, n.x, n.y, dotColor(v), Math.max(v.r * 0.35, 1.5 * px), time + v.x, 6);
+                ringStroke(v.x, v.y, v.r * 1.15, Math.max(1 * px, v.r * 0.12), '#a070ff', 0.6);
             }
-            // ...you too
-            e.drinkingYou = d < R + you.r && player.type.kind !== 'mystery';
-            if (e.drinkingYou) {
-                e.drainT += dt;
-                if (e.drainT >= 1.4) { e.drainT = 0; hurt(e, { noGrace: true, verb: 'Drained!' }); }
+            if (caught) drawStream(caught.x, caught.y, n.x, n.y, 'rgba(255, 255, 255, 0.85)', Math.max(n.r * 0.12, 2 * px), time, 12);
+            enemyGlow(n.x, n.y, n.r * 2.4, '#7a3cff', 0.45);
+            ctx.fillStyle = '#05010c';
+            ctx.beginPath(); ctx.arc(n.x, n.y, n.r, 0, E_TAU); ctx.fill();
+            ctx.lineWidth = n.r * 0.1;
+            for (let k = 0; k < 3; k++) { // swirling inward
+                const a = -rot * 2 + k * E_TAU / 3;
+                ctx.strokeStyle = 'rgba(190, 140, 255, 0.75)';
+                ctx.beginPath(); ctx.arc(n.x, n.y, n.r * 0.65, a, a + 1.4); ctx.stroke();
+            }
+            ringStroke(n.x, n.y, n.r, n.r * 0.1, '#b07aff', 0.9);
+            ctx.save();
+            ctx.setLineDash([6 * px, 10 * px]);
+            ctx.lineDashOffset = time / 30 * px;
+            ringStroke(n.x, n.y, n.r * NULLON_REACH, 1.5 * px, '#a070ff', 0.25); // how far its pull reaches
+            ctx.restore();
+        }
+        // You're gone (eaten, or annihilated): you start again as what you started the
+        // game as, somewhere at least `far` away from (x, y) and clear of opposites
+        function startAgainAwayFrom(x0, y0, far) {
+            becomeParticle(startedAs.type, startedAs.color, true);
+            const myUnits = player.atom
+                ? (player.atom.Z > 0 ? nucleonUnits('p') : player.atom.N > 0 ? nucleonUnits('n') : ELECTRON_UNITS)
+                : unitsOf(player.type, player.inner);
+            const safeAt = (cx, cy) => {
+                if (!myUnits || !myUnits.length) return true;
+                for (const q of free) {
+                    if (q.gone || q.orbit || q.huge) continue;
+                    const reach = player.r + q.r + 220;
+                    if (Math.abs(q.x - cx) > reach || Math.abs(q.y - cy) > reach) continue;
+                    if (isBox(q)) { if (whatItHits(myUnits, boxTotals(q))) return false; }
+                    else if (canAnnihilate(myUnits, unitsOf(q.type, q.inner))) return false;
+                }
+                return true;
+            };
+            const m = 300;
+            let x = WORLD.width / 2, y = WORLD.height / 2;
+            for (let i = 0; i < 60; i++) {
+                const cx = rand(m, WORLD.width - m), cy = rand(m, WORLD.height - m);
+                if (Math.hypot(cx - x0, cy - y0) > far && (i >= 40 || safeAt(cx, cy))) { x = cx; y = cy; break; }
+            }
+            player.x = camera.x = x;
+            player.y = camera.y = y;
+            player.vx = player.vy = 0;
+            playerOrbit = null;
+            enemyKnock = null;
+            if (selected && selected !== player && !free.includes(selected)) hideInfo();
+            updateStats();
+            updateRestartPrompt();
+            if (selected === player) showInfo(player);
+        }
+        // You're a Nullon: everything inside your circle streams into you, and you grow
+        function feedYourNullon(dt) {
+            nullonPull(player, dt, enemyPx(), q => {
+                player.drunk += massMeV(q);
+                player.eatenCount++;
+                player.grownR = Math.min(NULLON.radius * 8, WORLD.width / 16, Math.hypot(player.grownR, q.r * 0.35));
+                player.r = player.grownR * yourK();
+                player.mass = player.r * player.r;
+                updateStats();
+                if (selected === player) showInfo(player);
+            });
+        }
+        // An Ocamathron's (or Hiemadecticus's) light bursts you if you're a Nullon:
+        // everything you swallowed flies back out, and you're what you started as again
+        function burstYourNullon(oc, name) {
+            const x = player.x, y = player.y, r = player.r;
+            for (const s of player.stolen.slice(0, 30)) {
+                if (s.type && s.type.kind === 'hadron' && !s.type.quarks) continue; // (made-up particles can't be rebuilt)
+                const q = s.formula ? makeChemEntity(s.formula, x, y) : makeEntity(s.type, x, y);
+                if (s.color) q.color = s.color;
+                const a = rand(0, E_TAU), sp = rand(200, 420);
+                q.x = x + Math.cos(a) * r; q.y = y + Math.sin(a) * r;
+                q.vx = Math.cos(a) * sp; q.vy = Math.sin(a) * sp;
+                q.shard = true;
+                free.push(q);
+            }
+            boom({ x, y, r }, '#ffffff');
+            becomeParticle(startedAs.type, startedAs.color, true);
+            const dx = x - oc.x, dy = y - oc.y, d = Math.hypot(dx, dy) || 1;
+            player.vx = dx / d * 300; player.vy = dy / d * 300;
+            playerOrbit = null;
+            updateStats();
+            if (selected === player) showInfo(player);
+            const now = player.type.name;
+            showToast(`The ${name}'s light burst you!`, `Everything you swallowed flew back out, and you're ${aOrAn(now)} ${lowerName(now)} again`);
+        }
+        // =====================================================================
+        // Matter + antimatter. When they touch, each particle and its own antiparticle
+        // (the same flavor of quark, or the same kind of lepton) annihilate into pure
+        // light: two photons for each pair. Whatever's left over recombines into real
+        // particles: a proton hitting an antineutron loses a u-ū and a d-d̄ pair, and the
+        // leftover u and d̄ make a π⁺. A positron hitting an atom takes one of its
+        // electrons. Antimatter that reaches a nucleus takes a proton (the atom becomes
+        // the element below) or a neutron, and the blast is far stronger than any
+        // chemical bond, so a molecule shatters into its atoms. Things that aren't each
+        // other's opposites (an electron and an antiproton) just bump.
+        // Real physics: always on. Physics off: one toggle for other things, one for you.
+        // (Only in the subatomic and atomic world, where antimatter floats around.)
+        // =====================================================================
+        const typeById = (id) => TYPES.find(t => t.id === id);
+        // What a particle is made of, as pieces that can annihilate:
+        // { k: 'q' (quark), 'l' (charged lepton) or 'W', f: flavor, a: anti? }
+        function unitsOf(type, inner) {
+            if (!type) return null;
+            if (type._units === undefined) {
+                let u = null;
+                if (type.kind === 'quark' || type.kind === 'antiquark') u = [{ k: 'q', f: type.sym, a: type.kind === 'antiquark' }];
+                else if (LEPTON_UNIT[type.id]) u = [{ k: 'l', f: LEPTON_UNIT[type.id][0], a: LEPTON_UNIT[type.id][1] }];
+                else if (type.id === 'wplus' || type.id === 'wminus') u = [{ k: 'W', f: 'W', a: type.id === 'wminus' }];
+                else if (type.kind === 'hadron' && type.quarks) u = type.quarks.map(([f, a]) => ({ k: 'q', f, a: !!a }));
+                else if (type.kind === 'hadron') u = 'inner'; // a made-up particle: whatever's inside it
+                type._units = u;
+            }
+            if (type._units !== 'inner') return type._units;
+            return (inner || []).filter(c => !c.look && QUARK_BY_SYM[c.sym]).map(c => ({ k: 'q', f: c.sym, a: !!c.anti }));
+        }
+        const isOpposite = (u, v) => u.k === v.k && u.f === v.f && u.a !== v.a;
+        const canAnnihilate = (A, B) => !!A && !!B && A.some(u => B.some(v => isOpposite(u, v)));
+        // Pair up opposites. pairs: how many annihilated; restA/restB: what's left of each
+        function matchUnits(A, B) {
+            const restB = B.slice(), restA = [];
+            let pairs = 0;
+            for (const u of A) {
+                const j = restB.findIndex(v => isOpposite(u, v));
+                if (j >= 0) { pairs++; restB.splice(j, 1); } else restA.push(u);
+            }
+            return { pairs, restA, restB };
+        }
+        const nucleonUnits = (hit) => unitsOf(typeById(hit === 'p' ? 'proton' : 'neutron'));
+        const ELECTRON_UNITS = [{ k: 'l', f: 'e', a: false }];
+        // Atoms, molecules and alpha particles are made of many particles: their totals
+        const isBox = (p) => !!p.chem || p.type.kind === 'nucleus';
+        const boxTotals = (p) => p.chem
+            ? p.layout.Zs.reduce((t, Z) => ({ Z: t.Z + Z, N: t.N + neutronsOf(Z), E: t.E + Z }), { Z: 0, N: 0, E: 0 })
+            : { Z: 2, N: 2, E: 0 };
+        // What antimatter annihilates with inside an atom: prefer whichever nucleon
+        // annihilates the most pairs (so an antineutron hits a neutron, an antiproton a proton)
+        function whatItHits(U, t) {
+            const pPairs = t.Z > 0 ? matchUnits(U, nucleonUnits('p')).pairs : 0;
+            const nPairs = t.N > 0 ? matchUnits(U, nucleonUnits('n')).pairs : 0;
+            if (pPairs || nPairs) return nPairs > pPairs ? 'n' : 'p';
+            if (t.E > 0 && canAnnihilate(U, ELECTRON_UNITS)) return 'e';
+            return null;
+        }
+        const hitUnits = (hit) => hit === 'e' ? ELECTRON_UNITS : nucleonUnits(hit);
+        const hitName = (hit) => hit === 'e' ? 'an electron' : hit === 'p' ? 'a proton' : 'a neutron';
+        const capital = (text) => text[0].toUpperCase() + text.slice(1);
+        // What's left over turns back into real particles: a quark and an antiquark make a
+        // meson, three quarks a baryon (three antiquarks an antibaryon), the rest stay loose
+        function rebuildUnits(units) {
+            const qs = units.filter(u => u.k === 'q' && !u.a).map(u => u.f);
+            const as = units.filter(u => u.k === 'q' && u.a).map(u => u.f);
+            const out = [];
+            const loose = (f, anti) => ({ type: quarkTypeOf(f, anti), color: pickAny(anti ? ANTICOLORS : COLORS) });
+            const sortQ = (list) => [...list].sort((x, y) => QUARK_ORDER.indexOf(x) - QUARK_ORDER.indexOf(y)).join('');
+            while (qs.length && as.length) {
+                const q = qs.shift(), a = as.shift(), id = MESONS[q + a];
+                if (id) out.push({ type: typeById(id) }); else out.push(loose(q, false), loose(a, true));
+            }
+            while (qs.length >= 3) {
+                const g = qs.splice(0, 3), id = BARYONS[sortQ(g)];
+                if (id) out.push({ type: typeById(id) }); else out.push(...g.map(f => loose(f, false)));
+            }
+            while (as.length >= 3) {
+                const g = as.splice(0, 3), id = ANTIBARYONS[sortQ(g)];
+                if (id) out.push({ type: typeById(id) }); else out.push(...g.map(f => loose(f, true)));
+            }
+            out.push(...qs.map(f => loose(f, false)), ...as.map(f => loose(f, true)));
+            for (const u of units) {
+                if (u.k === 'l') out.push({ type: typeById(LEPTON_OF[u.f + (u.a ? '~' : '')]) });
+                if (u.k === 'W') out.push({ type: typeById(u.a ? 'wminus' : 'wplus') });
+            }
+            return out;
+        }
+        function flingOut(type, color, x, y, ang, speed, keep = true, opts = null) {
+            const off = opts && opts.offset ? opts.offset : 0;
+            const e = makeEntity(type, x + Math.cos(ang) * off, y + Math.sin(ang) * off);
+            if (color) e.color = color;
+            e.vx = Math.cos(ang) * speed; e.vy = Math.sin(ang) * speed;
+            e.shard = keep; // (pieces stay, like pieces an Ocamathron breaks off)
+            const now = performance.now();
+            if (opts && opts.trailMs) e.anniUntil = now + opts.trailMs;
+            if (opts && opts.noPlayerMs) e.anniNoPlayerUntil = now + opts.noPlayerMs;
+            free.push(e);
+            return e;
+        }
+        // Visual bursts for matter + antimatter annihilation (bright flash, starburst,
+        // opposite gamma-ray beams, expanding shockwaves, sparks, and photon trails)
+        const anniBursts = [];
+        let anniFlash = null;
+        let lastAnniLabelAt = 0;
+        const ANNI_RESPAWN_TIME = 1.35; // seconds to watch yourself turn into light before reforming
+        const ANNI_SPARK_COLORS = ['#ffffff', '#fff2b0', '#ffd86b', '#a8f0ff'];
+        function isNearView(x, y, pad = 200) {
+            const z = view.zoom || camera.zoom || 1;
+            const halfW = window.innerWidth / 2 / z + pad, halfH = window.innerHeight / 2 / z + pad;
+            return Math.abs(x - camera.x) < halfW && Math.abs(y - camera.y) < halfH;
+        }
+        // The flash, and two photons for each pair, flying off in opposite directions
+        function burstOfLight(x, y, pairs, r, involvesPlayer = false) {
+            const photon = typeById('photon');
+            const now = performance.now();
+            const showVfx = involvesPlayer || isNearView(x, y, 220);
+            const nPairs = Math.min(pairs, 4), angles = [];
+            const pOpts = {
+                trailMs: showVfx ? 1450 : 0,
+                noPlayerMs: involvesPlayer ? 750 : 0,
+                offset: involvesPlayer ? 6 : 0,
+            };
+            const baseA = rand(0, E_TAU);
+            for (let i = 0; i < nPairs; i++) {
+                // Spread multiple pairs evenly with slight jitter so the opposite beams read clearly
+                const a = baseA + (i / nPairs) * Math.PI + rand(-0.22, 0.22);
+                const sp = rand(360, 480);
+                angles.push(a);
+                flingOut(photon, null, x, y, a, sp, false, pOpts);
+                flingOut(photon, null, x, y, a + Math.PI, sp, false, pOpts);
+            }
+            if (showVfx) {
+                const count = LOW_POWER ? 6 : 12;
+                const sparks = Array.from({ length: count }, (_, i) => {
+                    const a = (i / count) * E_TAU + rand(-0.25, 0.25);
+                    return { cx: Math.cos(a), cy: Math.sin(a), v: rand(0.55, 1.15), w: rand(1.4, 3), color: ANNI_SPARK_COLORS[i % ANNI_SPARK_COLORS.length] };
+                });
+                if (anniBursts.length >= 40) anniBursts.shift();
+                anniBursts.push({
+                    x, y, r: Math.max(r, 12), pairs, angles, sparks,
+                    player: !!involvesPlayer, born: now, life: involvesPlayer ? 1350 : 950,
+                });
+                if (involvesPlayer) {
+                    anniFlash = { born: now, strength: 0.24, shake: 6 };
+                    floaters.push({ x, y: y - Math.max(r, 14) - 14, text: `⚡ ANNIHILATION! ${pairs * 2}γ`, born: now });
+                } else if (now - lastAnniLabelAt > 250) {
+                    lastAnniLabelAt = now;
+                    floaters.push({ x, y: y - Math.max(r, 12) - 10, text: `⚡ ${pairs * 2}γ`, born: now });
+                }
             }
         }
+        function drawAnniBursts(time) {
+            if (!anniBursts.length) return;
+            const now = performance.now(), z = view.zoom || 1;
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.lineCap = 'round';
+            for (let k = anniBursts.length - 1; k >= 0; k--) {
+                const b = anniBursts[k], t = (now - b.born) / b.life;
+                if (t >= 1) { anniBursts.splice(k, 1); continue; }
+                const { x, y } = b;
+                const grow = 1 - Math.pow(1 - t, 3);
+                const R = Math.max(b.r * (3.2 + Math.min(b.pairs, 4) * 0.65), (b.player ? 95 : 62) / z);
+                const ringR = R * (0.14 + 0.96 * grow);
+                const fade = Math.pow(1 - t, 1.35);
+
+                // 1. Radiant white-gold-cyan flash core
+                if (t < 0.58) {
+                    const ct = t / 0.58, ca = Math.pow(1 - ct, 1.45);
+                    const cr = R * (0.28 + 0.52 * Math.sin(Math.min(1, ct * 2.3) * Math.PI / 2)) * (1 - ct * 0.4);
+                    const g = ctx.createRadialGradient(x, y, 0, x, y, cr);
+                    g.addColorStop(0, `rgba(255, 255, 255, ${0.98 * ca})`);
+                    g.addColorStop(0.28, `rgba(255, 240, 170, ${0.78 * ca})`);
+                    g.addColorStop(0.62, `rgba(145, 235, 255, ${0.32 * ca})`);
+                    g.addColorStop(1, 'rgba(145, 235, 255, 0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath();
+                    ctx.arc(x, y, cr, 0, E_TAU);
+                    ctx.fill();
+                }
+
+                // 2. Twin opposite gamma-ray beams along the emitted photon pair angles
+                if (t < 0.72) {
+                    const bt = t / 0.72, ba = Math.pow(1 - bt, 1.35);
+                    const d0 = R * 0.1 * bt, d1 = R * (0.5 + 1.15 * (1 - Math.pow(1 - bt, 2.5)));
+                    for (const a of b.angles) {
+                        const ca = Math.cos(a), sa = Math.sin(a);
+                        for (const s of [-1, 1]) {
+                            const x0 = x + ca * d0 * s, y0 = y + sa * d0 * s;
+                            const x1 = x + ca * d1 * s, y1 = y + sa * d1 * s;
+                            const bg = ctx.createLinearGradient(x0, y0, x1, y1);
+                            bg.addColorStop(0, `rgba(255, 255, 255, ${0.9 * ba})`);
+                            bg.addColorStop(0.45, `rgba(255, 224, 120, ${0.55 * ba})`);
+                            bg.addColorStop(1, 'rgba(140, 235, 255, 0)');
+                            ctx.strokeStyle = bg;
+                            ctx.lineWidth = (b.player ? 6.5 : 4.5) / z * (0.4 + 0.6 * ba);
+                            ctx.beginPath();
+                            ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // 3. Crisp 4-point starburst flare at impact
+                if (t < 0.45) {
+                    const st = t / 0.45, sa = Math.pow(1 - st, 1.5);
+                    const sr = R * (0.55 + 0.45 * (1 - st));
+                    const rot = (b.angles[0] || 0) + Math.PI / 4;
+                    ctx.strokeStyle = `rgba(255, 252, 230, ${0.85 * sa})`;
+                    ctx.lineWidth = (b.player ? 3 : 2) / z * sa;
+                    ctx.beginPath();
+                    for (let i = 0; i < 4; i++) {
+                        const a = rot + i * Math.PI / 2;
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + Math.cos(a) * sr, y + Math.sin(a) * sr);
+                    }
+                    ctx.stroke();
+                }
+
+                // 4. Expanding luminous shockwave + cyan antimatter echo ring
+                const sg = ctx.createRadialGradient(x, y, ringR * 0.55, x, y, ringR);
+                sg.addColorStop(0, 'rgba(255, 230, 150, 0)');
+                sg.addColorStop(0.7, `rgba(255, 226, 130, ${0.24 * fade})`);
+                sg.addColorStop(0.92, `rgba(255, 252, 220, ${0.65 * fade})`);
+                sg.addColorStop(1, 'rgba(140, 235, 255, 0)');
+                ctx.fillStyle = sg;
+                ctx.beginPath();
+                ctx.arc(x, y, ringR, 0, E_TAU);
+                ctx.fill();
+
+                ctx.strokeStyle = `rgba(255, 250, 220, ${0.85 * fade})`;
+                ctx.lineWidth = (b.player ? 3.2 : 2.2) / z * (0.45 + 0.55 * (1 - t));
+                ctx.beginPath();
+                ctx.arc(x, y, ringR, 0, E_TAU);
+                ctx.stroke();
+
+                ctx.strokeStyle = `rgba(130, 235, 255, ${0.55 * fade})`;
+                ctx.lineWidth = (b.player ? 2 : 1.5) / z;
+                ctx.beginPath();
+                ctx.arc(x, y, ringR * 0.72, 0, E_TAU);
+                ctx.stroke();
+
+                // 5. Radiating energy sparks
+                if (t < 0.85) {
+                    const sf = Math.pow(1 - t / 0.85, 1.3);
+                    for (const sp of b.sparks) {
+                        const d = ringR * sp.v;
+                        const tail = ringR * sp.v * (0.14 + 0.2 * (1 - t));
+                        ctx.globalAlpha = sf;
+                        ctx.strokeStyle = sp.color;
+                        ctx.lineWidth = sp.w / z * (0.5 + 0.5 * sf);
+                        ctx.beginPath();
+                        ctx.moveTo(x + sp.cx * Math.max(0, d - tail), y + sp.cy * Math.max(0, d - tail));
+                        ctx.lineTo(x + sp.cx * d, y + sp.cy * d);
+                        ctx.stroke();
+                    }
+                    ctx.globalAlpha = 1;
+                }
+            }
+            ctx.restore();
+        }
+        function drawAnniFlash(w, h) {
+            if (!anniFlash) return;
+            const age = (performance.now() - anniFlash.born) / 480;
+            if (age >= 1) { anniFlash = null; return; }
+            const a = anniFlash.strength * Math.pow(1 - age, 2);
+            if (a <= 0.004) return;
+            ctx.fillStyle = `rgba(255, 248, 224, ${a})`;
+            ctx.fillRect(0, 0, w, h);
+        }
+        function anniShake(time) {
+            if (!anniFlash) return [0, 0];
+            const age = (performance.now() - anniFlash.born) / 360;
+            if (age >= 1) return [0, 0];
+            const amp = anniFlash.shake * (1 - age) / (view.zoom || 1);
+            return [Math.sin(time * 0.14) * amp, Math.cos(time * 0.17) * amp];
+        }
+        function flingPieces(list, x, y, keep = true, opts = null) {
+            for (const it of list) flingOut(it.type, it.color, x, y, rand(0, E_TAU), rand(150, 270), keep, opts);
+        }
+        const goneFree = (q) => { q.gone = true; removeFree(q); };
+        // An atom, molecule or alpha particle loses the proton or neutron antimatter hit
+        function breakBox(box, hit, x, y, keep = true, noPlayerMs = 0) {
+            const opts = noPlayerMs ? { noPlayerMs } : null;
+            if (box.type.kind === 'nucleus') { // an alpha particle: its other three nucleons fly apart
+                goneFree(box);
+                for (const id of hit === 'p' ? ['proton', 'neutron', 'neutron'] : ['proton', 'proton', 'neutron']) {
+                    flingOut(typeById(id), null, box.x, box.y, rand(0, E_TAU), rand(130, 230), keep, opts);
+                }
+                return;
+            }
+            if (hit === 'e') return; // it lost an electron (an ion: the game doesn't show those for loose atoms)
+            const L = box.layout, k = chemScale(box), cos = Math.cos(box.rot) * k, sin = Math.sin(box.rot) * k;
+            let hitI = 0, best = Infinity;
+            const atoms = L.Zs.map((Z, i) => {
+                const ax = box.x + L.pos[i].x * cos - L.pos[i].y * sin, ay = box.y + L.pos[i].x * sin + L.pos[i].y * cos;
+                const d = Math.hypot(ax - x, ay - y);
+                if (d < best) { best = d; hitI = i; }
+                return { Z, x: ax, y: ay };
+            });
+            if (hit === 'n' && atoms.length === 1) return; // one atom, one neutron fewer: still the same element
+            goneFree(box);
+            const now = performance.now();
+            atoms.forEach((a, i) => {
+                const Z = a.Z - (i === hitI && hit === 'p' ? 1 : 0);
+                if (Z < 1) { // hydrogen lost its only proton: its neutrons fly off
+                    for (let n = Math.min(neutronsOf(a.Z), 4); n > 0; n--) flingOut(typeById('neutron'), null, a.x, a.y, rand(0, E_TAU), rand(130, 230), keep, opts);
+                    return;
+                }
+                const e = makeChemEntity(ELEMENTS[Z - 1][0], a.x, a.y);
+                if (atoms.length > 1) { // the blast blows the molecule apart
+                    const ang = Math.atan2(a.y - box.y, a.x - box.x) + rand(-0.4, 0.4), sp = rand(120, 220);
+                    e.vx = Math.cos(ang) * sp; e.vy = Math.sin(ang) * sp;
+                } else { e.vx = box.vx; e.vy = box.vy; }
+                e.shard = keep;
+                if (noPlayerMs) e.anniNoPlayerUntil = now + noPlayerMs;
+                free.push(e);
+            });
+            // the atom that lost a proton has one electron too many now: it flies off
+            if (hit === 'p') flingOut(typeById('electron'), null, atoms[hitI].x, atoms[hitI].y, rand(0, E_TAU), rand(150, 250), keep, opts);
+        }
+        // Two things floating free touch (a has antimatter in it). True if they annihilated.
+        function annihilateFree(a, b) {
+            const A = unitsOf(a.type, a.inner);
+            if (isBox(b)) {
+                const hit = whatItHits(A, boxTotals(b));
+                if (!hit) return false;
+                const m = matchUnits(A, hitUnits(hit));
+                goneFree(a);
+                burstOfLight(a.x, a.y, m.pairs, Math.max(a.r, 12), false);
+                flingPieces(rebuildUnits([...m.restA, ...m.restB]), a.x, a.y, false);
+                breakBox(b, hit, a.x, a.y, false);
+                return true;
+            }
+            const B = unitsOf(b.type, b.inner);
+            if (!canAnnihilate(A, B)) return false;
+            const m = matchUnits(A, B), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
+            goneFree(a);
+            goneFree(b);
+            burstOfLight(x, y, m.pairs, Math.max(a.r, b.r), false);
+            flingPieces(rebuildUnits([...m.restA, ...m.restB]), x, y, false);
+            return true;
+        }
+        // Every 1/20 s: antimatter touching matter (a grid, so only nearby things are checked)
+        let anniTimer = 0;
+        function stepAnnihilation(dt) {
+            if (stage !== 'particles' || !(physicsOn || anniOthersOn)) return;
+            anniTimer -= dt;
+            if (anniTimer > 0) return;
+            anniTimer = 0.05;
+            const antis = [], all = [];
+            let maxR = 8;
+            for (const p of free) {
+                if (p.orbit || p.falling || p.huge || p.burning !== undefined || p.breakIn !== undefined) continue;
+                let anti = false;
+                if (!isBox(p)) {
+                    const u = unitsOf(p.type, p.inner);
+                    if (!u || !u.length) continue;
+                    anti = u.some(x => x.a);
+                }
+                all.push(p);
+                if (anti) antis.push(p);
+                if (p.r > maxR) maxR = p.r;
+            }
+            if (!antis.length) return;
+            const C = maxR * 2 + 4, grid = new Map();
+            for (const p of all) {
+                const k = Math.floor(p.x / C) * 100003 + Math.floor(p.y / C);
+                const list = grid.get(k);
+                if (list) list.push(p); else grid.set(k, [p]);
+            }
+            for (const a of antis) {
+                if (a.gone) continue;
+                const cx = Math.floor(a.x / C), cy = Math.floor(a.y / C);
+                search: for (let i = -1; i <= 1; i++) {
+                    for (let j = -1; j <= 1; j++) {
+                        const list = grid.get((cx + i) * 100003 + cy + j);
+                        if (!list) continue;
+                        for (const q of list) {
+                            if (q === a || q.gone) continue;
+                            const reach = a.r + q.r;
+                            if (Math.abs(q.x - a.x) > reach || Math.abs(q.y - a.y) > reach || Math.hypot(q.x - a.x, q.y - a.y) >= reach) continue;
+                            if (annihilateFree(a, q)) break search;
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- You ---
+        const youAnnihilate = () => stage === 'particles' && !anniRespawn && anniGrace <= 0 && (physicsOn || anniYouOn);
+        // Are you matter, antimatter, or both (a meson: a quark and an antiquark)?
+        function yourMatterKind() {
+            if (player.atom || player.chem || stage !== 'particles') return 'matter';
+            const units = player.parts ? player.parts.flatMap(pt => unitsOf(pt.type) || []) : unitsOf(player.type, player.inner) || [];
+            const ql = units.filter(u => u.k !== 'W');
+            const m = ql.some(u => !u.a), an = ql.some(u => u.a);
+            return m && !an ? 'matter' : an && !m ? 'anti' : 'both';
+        }
+        function releaseYourGroup() { // the rest of your group floats free
+            const until = performance.now() + 750;
+            for (const q of cluster) if (q !== player) { q.bonded = false; q.anniNoPlayerUntil = until; free.push(q); }
+            cluster.length = 1;
+            bonds.length = 0;
+            forming = null;
+        }
+        function dropFromGroup(c) {
+            const k = cluster.indexOf(c);
+            if (k >= 0) cluster.splice(k, 1);
+            for (let i = bonds.length - 1; i >= 0; i--) if (bonds[i][0] === c || bonds[i][1] === c) bonds.splice(i, 1);
+            forming = null;
+            if (selected === c) hideInfo();
+        }
+        // Nothing of you is left: you turned into light! Hold the camera on the
+        // flash and flying photons for a moment so you can see it, then reform elsewhere.
+        function youTurnedIntoLight(before, what, pairs, x, y, r) {
+            releaseYourGroup();
+            playerOrbit = null;
+            enemyKnock = null;
+            if (selected === player) hideInfo();
+            player.x = x; player.y = y;
+            player.vx = player.vy = 0;
+            anniFlash = { born: performance.now(), strength: 0.42, shake: 11 };
+            anniRespawn = { x, y, r: Math.max(r || player.r, 14), timer: ANNI_RESPAWN_TIME, before, what, pairs };
+            showToast('You annihilated!', `Your ${lowerName(before)} and ${what} turned into pure light (${pairs * 2} photons)!`);
+            if (navigator.vibrate) navigator.vibrate([50, 30, 90]);
+        }
+        function finishAnniRespawn() {
+            const r = anniRespawn;
+            anniRespawn = null;
+            if (!r) return;
+            startAgainAwayFrom(r.x, r.y, 1200);
+            anniGrace = 1.5;
+            anniShield = 1.5;
+            boom({ x: player.x, y: player.y, r: Math.max(player.r * 1.4, 16) }, '#9ef0ff');
+            const now = player.type.name;
+            floaters.push({ x: player.x, y: player.y - player.r - 14, text: `Reformed as ${aOrAn(now)} ${lowerName(now)}`, born: performance.now() });
+        }
+        // Part of you survived: you become the heaviest surviving piece, and the rest flies off
+        function youAreWhatsLeft(pieces, before, what, pairs, x, y) {
+            if (!pieces.length) return youTurnedIntoLight(before, what, pairs, x, y, player.r);
+            pieces.sort((u, v) => (v.type.mass || 0) - (u.type.mass || 0));
+            const [mine, ...rest] = pieces;
+            releaseYourGroup();
+            becomeParticle(mine.type, mine.color, true);
+            anniGrace = 0.35;
+            flingPieces(rest, x, y, true, { noPlayerMs: 750, offset: player.r + 12 });
+            updateStats();
+            if (selected === player) showInfo(player);
+            const now = player.type.name;
+            showToast('Annihilation!', `Part of your ${lowerName(before)} and ${what} turned into light (${pairs * 2} photons). You're ${aOrAn(now)} ${lowerName(now)} now`);
+        }
+        // You (or something stuck in your group, c) touch p. True if you annihilated.
+        function annihilateWithYou(p, c) {
+            const pBox = isBox(p), U = pBox ? null : unitsOf(p.type, p.inner);
+            if (!pBox && !(U && U.length)) return false;
+            const what = `the ${lowerName(p.type.name)}`;
+            if (c !== player) { // something stuck to you in your group
+                const cu = unitsOf(c.type, c.inner);
+                if (!cu || !cu.length) return false;
+                if (pBox) {
+                    const hit = whatItHits(cu, boxTotals(p));
+                    if (!hit) return false;
+                    const m = matchUnits(cu, hitUnits(hit)), x = c.x, y = c.y;
+                    dropFromGroup(c);
+                    burstOfLight(x, y, m.pairs, Math.max(c.r, 12), true);
+                    flingPieces(rebuildUnits([...m.restA, ...m.restB]), x, y, true, { noPlayerMs: 750, offset: 10 });
+                    breakBox(p, hit, x, y, true, 750);
+                    floatText(player, `Your ${lowerName(c.type.name)} and ${hitName(hit)} in ${what} turned into light!`);
+                    updateStats();
+                    return true;
+                }
+                if (!canAnnihilate(U, cu)) return false;
+                const m = matchUnits(U, cu), x = (p.x + c.x) / 2, y = (p.y + c.y) / 2;
+                goneFree(p);
+                dropFromGroup(c);
+                burstOfLight(x, y, m.pairs, Math.max(p.r, c.r), true);
+                flingPieces(rebuildUnits([...m.restA, ...m.restB]), x, y, true, { noPlayerMs: 750, offset: 10 });
+                floatText(player, `Your ${lowerName(c.type.name)} and ${what} turned into light!`);
+                updateStats();
+                return true;
+            }
+            const x = (p.x + player.x) / 2, y = (p.y + player.y) / 2, before = player.type.name;
+            const bareNucleon = player.atom && player.atom.Z + player.atom.N === 1 && player.atom.E === 0 && !(player.atom.extra > 0);
+            if (player.atom && !bareNucleon) { // you're an atom or multi-nucleon nucleus
+                if (pBox) return false; // matter and matter
+                const a = player.atom, hit = whatItHits(U, a);
+                if (!hit) return false;
+                const m = matchUnits(hitUnits(hit), U); // restA = your hit nucleon/electron, restB = p's leftovers
+                goneFree(p);
+                burstOfLight(x, y, m.pairs, Math.max(p.r, player.r * 0.65, 12), true);
+                if (hit === 'e') a.E--; else if (hit === 'p') a.Z--; else a.N--;
+                for (; a.E > Math.max(a.Z, 0); a.E--) flingOut(typeById('electron'), null, player.x, player.y, rand(0, E_TAU), rand(150, 250), true, { noPlayerMs: 750, offset: player.r + 8 }); // one electron too many
+                if (a.Z <= 0 && a.N <= 0 && a.E <= 0) {
+                    if (m.restA.length) {
+                        youAreWhatsLeft(rebuildUnits([...m.restA, ...m.restB]), before, what, m.pairs, x, y);
+                    } else {
+                        flingPieces(rebuildUnits(m.restB), x, y, true, { noPlayerMs: 750, offset: 10 });
+                        youTurnedIntoLight(before, what, m.pairs, x, y, Math.max(p.r, player.r));
+                    }
+                    return true;
+                }
+                flingPieces(rebuildUnits([...m.restA, ...m.restB]), x, y, true, { noPlayerMs: 750, offset: player.r + 10 });
+                if (a.Z <= 0 && a.N > 0) { // only neutrons left: you're a neutron (the others fly off)
+                    for (let n = Math.min(a.N - 1, 8); n > 0; n--) flingOut(typeById('neutron'), null, player.x, player.y, rand(0, E_TAU), rand(120, 220), true, { noPlayerMs: 750, offset: player.r + 10 });
+                    releaseYourGroup();
+                    becomeParticle(typeById('neutron'), null, true);
+                    anniGrace = 0.35;
+                    showToast('Annihilation!', `${capital(what)} took your last proton. You're a neutron now`);
+                    return true;
+                }
+                anniGrace = 0.35;
+                refreshAtom();
+                if (hit === 'p') showToast('Annihilation!', `${capital(what)} took one of your protons: you're ${player.type.elementName} now`);
+                else floatText(player, `${capital(what)} annihilated ${hitName(hit)} of yours!`);
+                return true;
+            }
+            if (player.parts) { // a made-up particle: one of the particles inside it meets its opposite
+                let i = -1, hit = null;
+                if (pBox) {
+                    const totals = boxTotals(p);
+                    i = player.parts.findIndex(pt => { const u = unitsOf(pt.type); return u && u.length && (hit = whatItHits(u, totals)); });
+                } else {
+                    i = player.parts.findIndex(pt => canAnnihilate(unitsOf(pt.type), U));
+                }
+                if (i < 0) return false;
+                const part = player.parts.splice(i, 1)[0];
+                const m = matchUnits(unitsOf(part.type), pBox ? hitUnits(hit) : U);
+                if (pBox) breakBox(p, hit, x, y, true, 750); else goneFree(p);
+                burstOfLight(x, y, m.pairs, Math.max(p.r, 12), true);
+                const whatHit = pBox ? `${hitName(hit)} in ${what}` : what;
+                if (!player.parts.length) {
+                    if (m.restA.length) {
+                        youAreWhatsLeft(rebuildUnits([...m.restA, ...m.restB]), before, whatHit, m.pairs, x, y);
+                    } else {
+                        flingPieces(rebuildUnits(m.restB), x, y, true, { noPlayerMs: 750, offset: 10 });
+                        youTurnedIntoLight(before, whatHit, m.pairs, x, y, Math.max(p.r, player.r));
+                    }
+                    return true;
+                }
+                flingPieces(rebuildUnits([...m.restA, ...m.restB]), x, y, true, { noPlayerMs: 750, offset: player.r + 10 });
+                if (player.parts.length === 1) {
+                    const last = player.parts[0];
+                    becomeParticle(last.type, last.color, true);
+                } else {
+                    const t = mixedTypeFor(player.parts);
+                    player.type = t; player.inner = t.inner; player.r = t.radius; player.mass = player.r * player.r;
+                }
+                anniGrace = 0.35;
+                updateStats();
+                if (selected === player) showInfo(player);
+                floatText(player, `The ${lowerName(part.type.name)} inside you and ${whatHit} turned into light!`);
+                return true;
+            }
+            const Y = bareNucleon ? nucleonUnits(player.atom.Z ? 'p' : 'n') : unitsOf(player.type, player.inner);
+            if (!Y || !Y.length) return false;
+            if (pBox) { // you're antimatter touching an atom, molecule or alpha particle
+                const hit = whatItHits(Y, boxTotals(p));
+                if (!hit) return false;
+                const m = matchUnits(Y, hitUnits(hit));
+                burstOfLight(x, y, m.pairs, Math.max(player.r, 12), true);
+                breakBox(p, hit, x, y, true, 750);
+                const whatHit = `${hitName(hit)} in ${what}`;
+                if (!m.restA.length) {
+                    flingPieces(rebuildUnits(m.restB), x, y, true, { noPlayerMs: 750, offset: 10 });
+                    youTurnedIntoLight(before, whatHit, m.pairs, x, y, Math.max(player.r, 12));
+                } else {
+                    youAreWhatsLeft(rebuildUnits([...m.restA, ...m.restB]), before, whatHit, m.pairs, x, y);
+                }
+                return true;
+            }
+            if (!canAnnihilate(Y, U)) return false;
+            const m = matchUnits(Y, U);
+            goneFree(p);
+            burstOfLight(x, y, m.pairs, Math.max(p.r, player.r), true);
+            if (!m.restA.length) {
+                flingPieces(rebuildUnits(m.restB), x, y, true, { noPlayerMs: 750, offset: 10 });
+                youTurnedIntoLight(before, what, m.pairs, x, y, Math.max(p.r, player.r));
+            } else {
+                youAreWhatsLeft(rebuildUnits([...m.restA, ...m.restB]), before, what, m.pairs, x, y);
+            }
+            return true;
+        }
+        // Matter or antimatter? (for the info card)
+        function matterLabel(p) {
+            if (p.isPlayer && player.atom) return 'Matter';
+            const units = isBox(p) ? [{ k: 'q', a: false }]
+                : p.isPlayer && player.parts ? player.parts.flatMap(pt => unitsOf(pt.type) || []) : unitsOf(p.type, p.inner);
+            const ql = (units || []).filter(u => u.k !== 'W');
+            if (!ql.length) return null;
+            const m = ql.some(u => !u.a), an = ql.some(u => u.a);
+            return m && an ? 'Both: it has matter and antimatter in it' : an ? 'Antimatter' : 'Matter';
+        }
+
         const ENEMY_STEP = {
             antimatter: (e, dt, you, px, live) => hunt(e, you, dt, px, live),
             wboson: (e, dt, you, px, live) => hunt(e, you, dt, px, live),
@@ -6275,7 +7378,7 @@
         // What happens when it touches you (it only gets here if it's awake and
         // you're too small to eat it)
         const ENEMY_TOUCH = {
-            antimatter: (e) => { boom(e, '#ffffff'); removeEnemy(e); hurt(e, { verb: 'Annihilated!' }); },
+            antimatter: (e) => { burstOfLight(e.x, e.y, 1, e.r, true); removeEnemy(e); hurt(e, { verb: 'Annihilated!' }); },
             wboson: (e) => {
                 removeEnemy(e);
                 const msg = weakFlip();
@@ -6342,7 +7445,7 @@
                 enemyKnock.t -= dt;
                 if (enemyKnock.t <= 0) enemyKnock = null;
             }
-            if (enemyDecay && (enemyDecay.t -= dt) <= 0) { // the extra neutron: radioactive decay!
+            if (enemyDecay && !anniRespawn && (enemyDecay.t -= dt) <= 0) { // the extra neutron: radioactive decay!
                 enemyDecay = null;
                 const a = player.atom;
                 if (stage === 'particles' && a && physicsOn) {
@@ -6364,18 +7467,19 @@
                 if (e.gone) continue;
                 e.age += dt;
                 if (e.cool > 0) e.cool -= dt;
-                const live = enemyLive(e);
+                const live = !anniRespawn && enemyLive(e);
                 ENEMY_STEP[e.kind](e, dt, you, px, live);
                 if (e.gone || e.event) continue;
                 e.x += e.vx * dt;
                 e.y += e.vy * dt;
                 if (boxed()) bounceInWorld(e);
-                if (e.kind === 'photoevap') continue;
+                if (e.kind === 'photoevap' || anniRespawn) continue;
                 // Touching you: you eat it if it's smaller, otherwise it gets you
                 const dx = e.x - you.x, dy = e.y - you.y, d = Math.hypot(dx, dy) || 0.001;
                 if (d >= e.r + you.r) continue;
                 if (canEat(e, you)) { eatEnemy(e); continue; }
                 if (e.def.zone) continue;
+                if (e.kind === 'nullon' && player.type.kind !== 'mystery') continue; // no bouncing off: it drags you in
                 if (live && e.cool <= 0 && ENEMY_TOUCH[e.kind]) ENEMY_TOUCH[e.kind](e, you, px);
                 if (e.gone) continue;
                 e.x = you.x + dx / d * (e.r + you.r); // it can't pass through you
@@ -6650,32 +7754,7 @@
                 enemyGlow(e.x, e.y, e.r * 3.5, e.def.color, 0.55);
                 enemyStar(e.x, e.y, e.r, '#7fb0ff');
             },
-            nullon: (e, time, px, live, you) => {
-                // Mass streaming in from everything it's draining
-                for (const v of e.victims) {
-                    ctx.strokeStyle = 'rgba(150, 90, 255, 0.18)';
-                    ctx.lineWidth = Math.max(1 * px, v.r * 0.3);
-                    ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(e.x, e.y); ctx.stroke();
-                    drawStream(v.x, v.y, e.x, e.y, dotColor(v), Math.max(v.r * 0.35, 1.5 * px), time + v.x, 6);
-                    ringStroke(v.x, v.y, v.r * 1.15, Math.max(1 * px, v.r * 0.12), '#a070ff', 0.6);
-                }
-                if (e.drinkingYou) drawStream(you.x, you.y, e.x, e.y, 'rgba(255, 255, 255, 0.85)', Math.max(e.r * 0.12, 2 * px), time, 12);
-                enemyGlow(e.x, e.y, e.r * 2.4, '#7a3cff', 0.45);
-                ctx.fillStyle = '#05010c';
-                ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, E_TAU); ctx.fill();
-                ctx.lineWidth = e.r * 0.1;
-                for (let k = 0; k < 3; k++) { // swirling inward
-                    const a = -e.rot * 2 + k * E_TAU / 3;
-                    ctx.strokeStyle = 'rgba(190, 140, 255, 0.75)';
-                    ctx.beginPath(); ctx.arc(e.x, e.y, e.r * 0.65, a, a + 1.4); ctx.stroke();
-                }
-                ringStroke(e.x, e.y, e.r, e.r * 0.1, '#b07aff', 0.9);
-                ctx.save();
-                ctx.setLineDash([6 * px, 10 * px]);
-                ctx.lineDashOffset = time / 30 * px;
-                ringStroke(e.x, e.y, e.r * 6, 1.5 * px, '#a070ff', 0.25); // how far its pull reaches
-                ctx.restore();
-            },
+            nullon: (e, time, px, live, you) => drawNullon(e, e.rot || 0, time, px, e.drinkingYou ? you : null),
             cosmicray: (e, time, px) => {
                 if (e.t < e.warn) { // a warning line where it's about to go
                     drawBeamLine(e.x, e.y, Math.atan2(e.uy, e.ux), e.len, 2 * px, '#ff5a5a', 0.25 + 0.35 * Math.abs(Math.sin(time / 90)), true, px);
@@ -6814,6 +7893,7 @@
         }
 
         function updateStats() {
+            if (document.getElementById('anni-you-btn')) showAnniButtons(); // (what you are can change)
             updateBlackHoleButtons();
             if (stage === 'nebula') {
                 const lit = neb.stars.filter(s => s.grow >= 1).length;
@@ -6822,25 +7902,28 @@
                 return;
             }
             if (stage === 'dust' && dust.blackHole) {
-                statsEl.textContent = `You are ${aOrAn(blackHoleClass(bhSuns()))} ${blackHoleClass(bhSuns())} black hole  ·  event horizon about ${formatSize(eventHorizonM(dust.bhKg))} across  ·  weighs ${formatMassKg(dust.bhKg, true)}  ·  stars eaten: ${dust.starsEaten}`;
+                statsEl.textContent = `You are ${aOrAn(blackHoleClass(bhSuns()))} ${blackHoleClass(bhSuns())} black hole  ·  event horizon about ${formatSize(yourK() !== 1 ? dustRealSize(player.r) : eventHorizonM(dust.bhKg))} across  ·  weighs ${formatMassKg(dust.bhKg, true)}  ·  stars eaten: ${dust.starsEaten}`;
                 return;
             }
             if (stage === 'dust') {
                 const remnant = remnantOf(player);
                 if (remnant) {
-                    statsEl.textContent = `You are ${aOrAn(remnant.name)} ${remnant.name.toLowerCase()}  ·  about ${formatSize(remnantSizeM(remnant, dustMassKg(player)))} across  ·  weighs ${formatMassKg(dustMassKg(player), true)}` +
+                    statsEl.textContent = `You are ${aOrAn(remnant.name)} ${remnant.name.toLowerCase()}  ·  about ${formatSize(yourK() !== 1 ? dustRealSize(player.r) : remnantSizeM(remnant, dustMassKg(player)))} across  ·  weighs ${formatMassKg(dustMassKg(player), true)}` +
                         (remnant.quake ? '  ·  starquake available' : `  ·  collapses at ${remnant.maxSuns} Suns`);
                     return;
                 }
-                const i = dustTierOf(player.r), next = DUST_TIERS[i + 1];
+                const i = sizeTierOf(player), next = DUST_TIERS[i + 1];
                 statsEl.textContent = `You are ${aOrAn(DUST_TIERS[i].name)} ${DUST_TIERS[i].name.toLowerCase()}  ·  about ${formatSize(dustRealSize(player.r))} across  ·  weighs ${formatMassKg(dustMassKg(player), true)}  ·  ` +
                     (next ? `${next.name} at ${formatSize(next.min)}` : starNextText());
                 return;
             }
             if (stage === 'molecule' && !isGiant(player.type)) {
                 const t = player.type;
-                const what = t.kind === 'element' ? t.name : `${t.name}${t.known ? ` (${t.sym})` : ''}`;
-                statsEl.textContent = `You are ${what}  ·  ${cluster.length} atom${cluster.length === 1 ? '' : 's'}  ·  ` +
+                const shortSym = t.sym && t.sym.length > 36 ? t.sym.slice(0, 34) + '…' : t.sym;
+                const name = t.known || t.kind === 'element' ? t.name : `Molecule ${shortSym}`;
+                const what = t.kind === 'element' ? name : `${name}${t.known ? ` (${shortSym})` : ''}`;
+                const limitNote = !physicsOn && !dustGrowOn ? ` / ${maxMoleculeAtoms().toLocaleString()}` : '';
+                statsEl.textContent = `You are ${what}  ·  ${cluster.length.toLocaleString()}${limitNote} atom${cluster.length === 1 ? '' : 's'}  ·  ` +
                     (stuck.length ? `${stuck.length} of ${CLUMP_SIZE} molecules stuck to you  ·  ` : '') +
                     `Named molecules discovered: ${discovered.size} of ${MOLECULES.length}`;
                 return;
@@ -6860,7 +7943,8 @@
                 return;
             }
             if (!isQuarkKind(player.type)) {
-                statsEl.textContent = `You are ${aOrAn(player.type.name)} ${player.type.name}`;
+                statsEl.textContent = `You are ${aOrAn(player.type.name)} ${player.type.name}` +
+                    (player.type === NULLON ? `  ·  swallowed ${player.eatenCount} thing${player.eatenCount === 1 ? '' : 's'}` : '');
                 return;
             }
             const names = cluster.map(q => `${q.type.bar ? 'anti-' : ''}${q.type.sym} (${colorName(q.color)})`).join(', ');
@@ -6995,6 +8079,13 @@
         }
 
         function step(dt) {
+            keepYourEdits();
+            if (anniGrace > 0) anniGrace = Math.max(0, anniGrace - dt);
+            if (anniShield > 0) anniShield = Math.max(0, anniShield - dt);
+            if (anniRespawn) {
+                anniRespawn.timer -= dt;
+                if (anniRespawn.timer <= 0) finishAnniRespawn();
+            }
             const inSpace = stage === 'dust';
             if (inSpace) {
                 player.dustX = player.x;
@@ -7002,17 +8093,19 @@
             }
             // --- Player input ---
             let ix = 0, iy = 0;
-            if (keys.has('a')) ix -= 1;
-            if (keys.has('d')) ix += 1;
-            if (keys.has('w')) iy -= 1;
-            if (keys.has('s')) iy += 1;
+            if (!anniRespawn) {
+                if (keys.has('a')) ix -= 1;
+                if (keys.has('d')) ix += 1;
+                if (keys.has('w')) iy -= 1;
+                if (keys.has('s')) iy += 1;
+            }
 
             // When zoomed out, move faster so you cross the screen at the same pace.
             // Holding Shift runs at more than double speed.
             const RUN_BOOST = 2.5;
             // The touch joystick works like WASD, but pushing it partway goes slower
             let push = 1;
-            if (touchMove.active && !(ix || iy)) {
+            if (!anniRespawn && touchMove.active && !(ix || iy)) {
                 ix = touchMove.x; iy = touchMove.y;
                 push = Math.min(1, Math.hypot(ix, iy));
                 if (push < 0.12) { ix = iy = 0; } // small dead zone in the middle
@@ -7023,7 +8116,11 @@
             const running = false;
             const speedScale = (running ? RUN_BOOST : 1) * (player.type.ftl ? 2.5 : 1) / camera.zoom; // tachyons are faster than light
             const maxSpeed = PLAYER.maxSpeed * speedScale * Math.max(push, 0.35);
-            if (playerOrbit) {
+            if (anniRespawn) {
+                player.vx = player.vy = 0;
+                player.x = anniRespawn.x;
+                player.y = anniRespawn.y;
+            } else if (playerOrbit) {
                 // You're orbiting something: WASD does nothing until you let go
             } else if (ix || iy) {
                 const len = Math.hypot(ix, iy);
@@ -7035,7 +8132,8 @@
                 player.vy *= f;
             }
 
-            // --- Gluon bonds act like springs ---
+            // --- Gluon/chemical bonds act like springs ---
+            // (Degree-normalized so high-degree hubs in Physics OFF stay rock-solid stable)
             const K = 60, DAMP = 8;
             for (const [a, b] of bonds) {
                 const dx = b.x - a.x, dy = b.y - a.y;
@@ -7044,45 +8142,71 @@
                 const stretch = d - restLength(a, b);
                 const relV = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
                 const f = (K * stretch + DAMP * relV) * dt;
-                const wa = a.isPlayer ? 0.35 : 1;  // player is steered, so it's pulled less
+                const wa = (a.isPlayer ? 0.35 : 1) / Math.max(1, (a.deg || 1) * 0.25);
+                const wb = (b.isPlayer ? 0.35 : 1) / Math.max(1, (b.deg || 1) * 0.25);
                 a.vx += nx * f * wa; a.vy += ny * f * wa;
-                b.vx -= nx * f;      b.vy -= ny * f;
+                b.vx -= nx * f * wb; b.vy -= ny * f * wb;
             }
 
-            // Atoms in a molecule that aren't bonded push each other away,
-            // which spreads the molecule into its shape
-            if (stage === 'molecule') {
+            // Atoms in a molecule that aren't bonded push each other away, and bound
+            // members shouldn't overlap. Use a spatial grid above 24 atoms so huge chains stay O(N).
+            const isMol = stage === 'molecule';
+            clusterStepTick++;
+            if (cluster.length > 24) {
+                // With very large molecules, run the grid repulsion pass every other step
+                // (60Hz on desktop, 30Hz on low-power iPad above 600 atoms) with 2*dt.
+                const halfRate = cluster.length > (LOW_POWER ? 600 : 350);
+                const runRepel = !halfRate || !clusterGrid || (clusterStepTick & 1) === 0;
+                if (runRepel) {
+                    const repelDt = halfRate ? dt * 2 : dt;
+                    const grid = buildClusterGrid();
+                    const rot = clusterStepTick;
+                    for (const cell of grid.values()) {
+                        const list = cell.items, len = list.length;
+                        if (len <= MAX_CELL_PEERS) {
+                            for (let i = 0; i < len; i++) {
+                                const a = list[i];
+                                for (let j = i + 1; j < len; j++) interactClusterPair(a, list[j], isMol, repelDt);
+                            }
+                        } else {
+                            // Crowded cell (e.g. bunched against a wall): rotate peers across steps so it never stalls
+                            const peers = Math.min(len - 1, MAX_CELL_PEERS);
+                            for (let i = 0; i < len; i++) {
+                                const a = list[i], base = (i + 1 + rot * 3) % len;
+                                for (let s = 0; s < peers; s++) {
+                                    const b = list[(base + s) % len];
+                                    if (b !== a) interactClusterPair(a, b, isMol, repelDt);
+                                }
+                            }
+                        }
+                        const cx = cell.cx, cy = cell.cy;
+                        for (let n = 0; n < 4; n++) {
+                            const nb = grid.get((cx + HALF_NEIGHBORS[n][0]) * CLUSTER_GRID_STRIDE + (cy + HALF_NEIGHBORS[n][1]));
+                            if (!nb) continue;
+                            const other = nb.items, olen = other.length;
+                            if (len * olen <= MAX_CELL_PEERS * MAX_CELL_PEERS) {
+                                for (let i = 0; i < len; i++) {
+                                    const a = list[i];
+                                    for (let j = 0; j < olen; j++) interactClusterPair(a, other[j], isMol, repelDt);
+                                }
+                            } else {
+                                const peers = Math.min(olen, Math.max(4, Math.floor((MAX_CELL_PEERS * MAX_CELL_PEERS) / len)));
+                                for (let i = 0; i < len; i++) {
+                                    const a = list[i], base = (i + rot * 5) % olen;
+                                    for (let s = 0; s < peers; s++) interactClusterPair(a, other[(base + s) % olen], isMol, repelDt);
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (cluster.length > 1) {
+                clusterGrid = null;
+                for (let i = 0; i < cluster.length; i++) cluster[i]._ci = i;
                 for (let i = 0; i < cluster.length; i++) {
-                    for (let j = i + 1; j < cluster.length; j++) {
-                        if (bondedPairs.has(i * 1000 + j)) continue;
-                        const a = cluster[i], b = cluster[j];
-                        const dx = b.x - a.x, dy = b.y - a.y;
-                        const D = (a.r + b.r) * 1.9;
-                        if (Math.abs(dx) > D || Math.abs(dy) > D) continue;
-                        const d = Math.hypot(dx, dy) || 0.001;
-                        if (d >= D) continue;
-                        const f = (D - d) * 25 * dt / d;
-                        const wa = a.isPlayer ? 0.35 : 1;
-                        a.vx -= dx * f * wa; a.vy -= dy * f * wa;
-                        b.vx += dx * f;      b.vy += dy * f;
-                    }
+                    for (let j = i + 1; j < cluster.length; j++) interactClusterPair(cluster[i], cluster[j], isMol, dt);
                 }
-            }
-
-            // Bound quarks shouldn't overlap each other
-            for (let i = 0; i < cluster.length; i++) {
-                for (let j = i + 1; j < cluster.length; j++) {
-                    const a = cluster[i], b = cluster[j];
-                    let dx = b.x - a.x, dy = b.y - a.y;
-                    if (Math.abs(dx) + Math.abs(dy) < 0.01) { dx = rand(-1, 1); dy = rand(-1, 1); } // exactly stacked: pick a direction
-                    const d = Math.hypot(dx, dy) || 0.001;
-                    const min = a.r + b.r + 6;
-                    if (d < min) {
-                        const push = (min - d) / 2, nx = dx / d, ny = dy / d;
-                        a.x -= nx * push; a.y -= ny * push;
-                        b.x += nx * push; b.y += ny * push;
-                    }
-                }
+            } else {
+                clusterGrid = null;
             }
 
             // Followers drift to a stop when nothing pulls them, and can never
@@ -7151,7 +8275,7 @@
             // A positive nucleus or ion pulls nearby electrons toward it
             const pullsElectrons = stage === 'particles' && player.atom && player.atom.E < player.atom.Z;
             // Once you're big enough, your gravity pulls in smaller things nearby
-            const gravity = inSpace && (compactPlayer || dustTierOf(player.r) >= DUST_GRAVITY_TIER);
+            const gravity = inSpace && (compactPlayer || sizeTierOf(player) >= DUST_GRAVITY_TIER);
             const pullRange = player.r + 220;
             const bounds = clusterBounds();
             if (stage === 'molecule') molExtent = bounds.extent;
@@ -7246,10 +8370,15 @@
             if (ocBirth) stepOcBirth(dt);
             cleanupStep(dt);
 
+            stepAnnihilation(dt); // matter and antimatter floating around
+
             // --- Collisions between the player's group and free particles ---
-            for (let i = free.length - 1; i >= 0; i--) {
+            const nowMs = performance.now();
+            playerHits: for (let i = free.length - 1; i >= 0; i--) {
+                if (anniRespawn || player.type === NULLON) break; // annihilated (watching the burst) or a Nullon (swallows via feedYourNullon)
                 const p = free[i];
                 if (!p) continue; // the list shrank (e.g. subatomic particles vanished on entering molecule scale)
+                if (p.anniNoPlayerUntil && nowMs < p.anniNoPlayerUntil) continue; // freshly emitted photons/debris fly clear of you
                 const near = bounds.extent + p.r;
                 if (Math.abs(p.x - bounds.cx) > near || Math.abs(p.y - bounds.cy) > near) continue;
                 if (p.orbit) continue; // orbiting things never touch you
@@ -7259,7 +8388,7 @@
                 if (p.type === HIEMADECTICUS && player.type === HIEMADECTICUS) continue; // Hiemadecticus handle each other (stepHiems)
                 if (playerOrbit && p === playerOrbit.target && !(stage === 'dust' && dust.blackHole)) continue; // nor does what you orbit (unless you're a black hole)
                 if (p.chem && stuck.length && canStick(p) && touchesStuck(p)) { stickToYou(p); continue; }
-                if (p.chem) { chemContact(p); continue; }
+                if (p.chem) { chemContact(p); if (anniRespawn) break playerHits; continue; }
                 if (p.dust) { dustContact(p); continue; }
                 for (const c of cluster) {
                     const dx = p.x - c.x, dy = p.y - c.y;
@@ -7272,6 +8401,7 @@
                     // proton); once you're a particle or atom, touch anything to merge
                     const offGroup = !physicsOn && !player.atom && !player.parts;
                     const offMerge = !physicsOn && !offGroup;
+                    if (youAnnihilate() && annihilateWithYou(p, c)) break playerHits; // matter + antimatter
                     if (p.huge) {
                         floatText(p, `The ${p.type.name} is far too big to merge with!`);
                     } else if (!physicsOn && !mergeOn) {
@@ -7331,7 +8461,7 @@
                     // Its light destroys enemies (even a Nullon)
                     for (const en of enemies) if (!en.gone && Math.hypot(en.x - oc.x, en.y - oc.y) < reach + en.r) destroyEnemy(en);
                     // Its light never pushes or breaks you while you're a giant yourself
-                    const hitsYou = oc !== player && !isGiant(player.type);
+                    const hitsYou = !anniRespawn && oc !== player && !isGiant(player.type);
                     // Its light pushes everything in the circle outward: hardest up close,
                     // gently near the edge (you can still fight your way in)
                     const pushOut = (e, maxSpeed) => {
@@ -7375,11 +8505,10 @@
                         }
                     }
                     if (hitsYou) {
-                        const b = clusterBounds();
                         // as soon as any part of you is inside the circle
                         const inside = cluster.some(m => Math.hypot(m.x - oc.x, m.y - oc.y) - m.r < reach) ||
-                            Math.hypot(b.cx - oc.x, b.cy - oc.y) < reach;
-                        if (inside) blastApart(oc, name);
+                            Math.hypot(bounds.cx - oc.x, bounds.cy - oc.y) < reach;
+                        if (inside) { if (player.type === NULLON) burstYourNullon(oc, name); else blastApart(oc, name); }
                     }
                     // Everything in the circle: torn apart (a few per step, so a crowd
                     // breaks up smoothly) or, if it's a single particle, pushed out
@@ -7402,6 +8531,7 @@
             }
 
             stepEnemies(dt);
+            if (!anniRespawn && player.type === NULLON && !physicsOn) feedYourNullon(dt);
 
             if (pulse) {
                 if ((stage === 'particles' || stage === 'molecule')) spreadPulse(dt);
@@ -7414,9 +8544,11 @@
                 cluster.length + stuck.reduce((s, m) => s + m.layout.Zs.length, 0) >= MAX_MOLECULE_ATOMS)) enterDustStage();
 
             // --- Camera follows the player (the middle of your molecule) ---
-            let focus = stage === 'molecule' && !isGiant(player.type) ? clusterBounds()
+            let focus = anniRespawn ? { cx: anniRespawn.x, cy: anniRespawn.y, extent: Math.max(anniRespawn.r * 3.2, 75) }
+                : stage === 'molecule' && !isGiant(player.type) ? clusterBounds()
                 : stage === 'dust' || stage === 'nebula' ? { cx: player.x, cy: player.y, extent: player.r }
                 : player.type === ZEPHYR ? { cx: player.x, cy: player.y, extent: player.r * 9 } // see what's orbiting you
+                : player.type === NULLON ? { cx: player.x, cy: player.y, extent: player.r * NULLON_REACH } // see your whole circle
                 : isGiant(player.type)
                 // zoomed out to see what your light tears apart; during a Hyper Pulse,
                 // pull way back to watch the shockwave sweep across the map
@@ -7450,7 +8582,7 @@
                 ? (playerOrbit ? screen * 0.4 / focus.extent : DUST.screenR / focus.extent)
                 : stage === 'nebula' ? screen * 0.42 / focus.extent
                 : stage === 'molecule' && !isGiant(player.type)
-                ? Math.max(0.02, Math.min(1, moleculeScreenR / focus.extent))
+                ? Math.max(0.01, Math.min(1, moleculeScreenR / focus.extent))
                 : Math.min(1, screen * 0.35 / focus.extent);
             // The scroll wheel scales the automatic zoom up or down. You can zoom out
             // until the whole map fits on screen (the dust world is endless, so less there).
@@ -7977,6 +9109,37 @@
 
         function drawSimple(p, time) {
             const look = p.type.look;
+            if (p.anniUntil) {
+                const left = (p.anniUntil - performance.now()) / 1450;
+                if (left <= 0) p.anniUntil = 0;
+                else {
+                    const sp = Math.hypot(p.vx, p.vy) || 1, z = view.zoom || 1;
+                    const tail = Math.min(sp * 0.16, 85) * (0.25 + 0.75 * left);
+                    const tx = p.x - (p.vx / sp) * tail, ty = p.y - (p.vy / sp) * tail;
+                    ctx.save();
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.lineCap = 'round';
+                    const tg = ctx.createLinearGradient(p.x, p.y, tx, ty);
+                    tg.addColorStop(0, `rgba(255, 255, 235, ${0.95 * left})`);
+                    tg.addColorStop(0.45, `rgba(255, 224, 120, ${0.6 * left})`);
+                    tg.addColorStop(1, 'rgba(140, 235, 255, 0)');
+                    ctx.strokeStyle = tg;
+                    ctx.lineWidth = Math.max(p.r * 1.5, 3.2 / z) * (0.35 + 0.65 * left);
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y); ctx.lineTo(tx, ty);
+                    ctx.stroke();
+                    const hr = Math.max(p.r * 4.5, 13 / z);
+                    const hg = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, hr);
+                    hg.addColorStop(0, `rgba(255, 255, 245, ${0.92 * left})`);
+                    hg.addColorStop(0.4, `rgba(255, 230, 140, ${0.48 * left})`);
+                    hg.addColorStop(1, 'rgba(140, 235, 255, 0)');
+                    ctx.fillStyle = hg;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, hr, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+            }
             if ((p.type.neutrino || p.type.fast || p.type.ftl) && !coronaArt.has(look)) { // (corona art has its own glow)
                 // Tiny particles get a soft glow so they're visible
                 const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 3);
@@ -8220,6 +9383,7 @@
             }
             else if (isGiant(p.type)) drawOcamathron(p, time);
             else if (p.type === ZEPHYR) drawZephyr(p, time);
+            else if (p.type === NULLON) drawNullon(p, p.spin || 0, time, 1 / view.zoom, null);
             else if (p.dust) drawDust(p);
             else if (p.chem) drawMolecule(p);
             else if (p.type.kind === 'nucleus') drawAlpha(p);
@@ -8282,16 +9446,23 @@
         // Draw
         // =====================================================================
         function draw(time) {
+            // An iPad can change the screen's height (its keyboard, its toolbar) without
+            // telling us: fit the canvas again, and always clear all of it, or old frames
+            // smear into a strip of colors at the bottom
+            if (canvas.width !== Math.floor(window.innerWidth * dpr) || canvas.height !== Math.floor(window.innerHeight * dpr)) resize();
             const w = window.innerWidth, h = window.innerHeight;
 
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.fillStyle = '#020207';
-            ctx.fillRect(0, 0, w, h);
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
             // World view: zoomed around the camera
             const z = camera.zoom;
             const viewW = w / z, viewH = h / z;
-            const [shakeX, shakeY] = pulseShake(time);
+            const [psx, psy] = pulseShake(time);
+            const [asx, asy] = anniShake(time);
+            const shakeX = psx + asx, shakeY = psy + asy;
             const camX = camera.x - viewW / 2 + shakeX;
             const camY = camera.y - viewH / 2 + shakeY;
             view.x = camX;
@@ -8355,7 +9526,7 @@
                 const pr = p.type === TACHYON ? TACHYON_WAKE_MAX : (p.drawR || p.r);
                 if (p.x + pr + margin < camX || p.x - pr - margin > camX + viewW ||
                     p.y + pr + margin < camY || p.y - pr - margin > camY + viewH) continue;
-                if (stage !== 'dust' && !p.huge && p.r * z < DOT_SIZE) {
+                if (stage !== 'dust' && !p.huge && !p.anniUntil && p.r * z < DOT_SIZE) {
                     const c = dotColor(p);
                     let list = dots.get(c);
                     if (!list) dots.set(c, list = []);
@@ -8391,7 +9562,7 @@
                 : stage === 'molecule'
                 ? clusterBounds().extent * 1.3 * pulse
                 : Math.max(Math.min(player.r * 3.5, player.r + 60), cluster.length > 1 ? 70 : 0) * pulse * flare;
-            if (stage !== 'nebula') {
+            if (stage !== 'nebula' && !anniRespawn) {
                 const glow = ctx.createRadialGradient(gx, gy, 0, gx, gy, glowR);
                 glow.addColorStop(0, `rgba(255, 255, 255, ${forming ? 0.5 : 0.25})`);
                 glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
@@ -8402,10 +9573,17 @@
             }
 
             for (const s of stuck) drawMolecule(s, true);
-            if (stage === 'molecule' && !isGiant(player.type)) drawPlayerMolecule();
-            else if (stage !== 'nebula') for (const q of cluster) drawFree(q, time);
+            if (!anniRespawn) {
+                if (stage === 'molecule' && !isGiant(player.type)) drawPlayerMolecule(camX, camY, viewW, viewH);
+                else if (stage !== 'nebula') for (const q of cluster) drawFree(q, time);
+                if (anniShield > 0 && stage === 'particles') {
+                    const a = Math.min(1, anniShield / 0.5) * (0.45 + 0.25 * Math.sin(time / 80));
+                    ringStroke(player.x, player.y, player.r + 7 / z, 2.2 / z, '#9ef0ff', a);
+                }
+            }
 
             drawEnemies(time, camX, camY, viewW, viewH);
+            drawAnniBursts(time);
 
             // Floating messages (kept readable when zoomed out)
             const now = performance.now();
@@ -8419,7 +9597,7 @@
             }
 
             // Ring around the particle you clicked
-            if (selected) {
+            if (selected && !(anniRespawn && selected === player)) {
                 let sx = selected.x, sy = selected.y, sr = selected.r;
                 if (selected === player && stage === 'molecule') {
                     const b = clusterBounds();
@@ -8446,6 +9624,7 @@
             ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
             if (stage === 'dust') drawBurstFlash(w, h);
             drawPulseFlash(w, h);
+            drawAnniFlash(w, h);
             updatePulseButton();
             // Goal pointer (yellow "___ this way" arrows) is turned off for now.
             // The code is kept below; uncomment this line to bring it back.
@@ -8477,7 +9656,7 @@
         function youCanBond() {
             if (isGiant(player.type)) return false; // nothing bonds to a giant
             if (stage === 'molecule') {
-                return cluster.length < MAX_MOLECULE_ATOMS && cluster.some(m => valenceOf(m.Z) - m.deg > 0);
+                return cluster.length < maxMoleculeAtoms() && (!physicsOn || cluster.some(m => valenceOf(m.Z) - m.deg > 0));
             }
             return player.type.kind === 'atom' && player.atom.E === player.atom.Z && valenceOf(player.atom.Z) > 0;
         }
@@ -8485,7 +9664,7 @@
         function isUseful(p) {
             if (p.orbit) return false;
             if (p.chem) return youCanBond() && hasOpenBond(p.layout) &&
-                (stage !== 'molecule' || cluster.length + p.layout.Zs.length <= MAX_MOLECULE_ATOMS);
+                (stage !== 'molecule' || cluster.length + p.layout.Zs.length <= maxMoleculeAtoms());
             if (isQuarkKind(p.type)) return canJoin(p).ok;
             const check = canAbsorb(p);
             return !!(check && check.ok);
@@ -8740,6 +9919,11 @@
 
         function showInfo(p) {
             selected = p;
+            fillInfo(p);
+            updateEditor();
+        }
+
+        function fillInfo(p) {
             const t = p.type;
             if (t.kind === 'enemy') { showEnemyInfo(p); return; }
             if (t.kind === 'dust') { showDustInfo(p); return; }
@@ -8774,16 +9958,21 @@
             infoSwatch.style.color = lightSwatch ? '#222' : '#fff';
 
             infoFacts.replaceChildren();
+            // physics off: a mass you typed in (for yourself: extra mass on top, in MeV/c²)
+            const plus = p.isPlayer ? yourPlus() : 0;
+            const typedMass = p.massSet !== undefined || plus !== 0;
+            const massMev = massMeV(p) + plus;
+            const massU = p.massSet !== undefined ? p.massSet : t.massU + plus / MEV_PER_U;
             if (t.kind === 'element') {
                 const v = valenceOf(t.Z);
                 addFact('Symbol', t.sym);
                 addFact('Element', `${t.elementName} (element #${t.Z})`);
-                addFact('Mass', `${t.massU.toLocaleString(undefined, { maximumFractionDigits: 3 })} atomic mass units`);
+                addFact('Mass', `${massU.toLocaleString(undefined, { maximumFractionDigits: 3 })} atomic mass units`);
                 addFact('Bonds it makes', v === 0 ? 'None (noble gases don\'t share)' : v);
             } else if (t.kind === 'molecule') {
                 addFact('Formula', t.sym);
                 addFact('Atoms', t.atomCount);
-                addFact('Mass', `${t.massU.toLocaleString(undefined, { maximumFractionDigits: 2 })} atomic mass units`);
+                addFact('Mass', `${massU.toLocaleString(undefined, { maximumFractionDigits: 2 })} atomic mass units`);
                 if (p === player) {
                     const freeBonds = cluster.reduce((s, m) => s + Math.max(0, valenceOf(m.Z) - m.deg), 0);
                     addFact('Open bonds', freeBonds ? `${freeBonds} (room to grow)` : '0 (complete!)');
@@ -8799,12 +9988,17 @@
                 addFact('Protons', Z);
                 addFact('Neutrons', N);
                 addFact('Electrons', E);
-                addFact('Mass', `About ${Z + N} atomic mass unit${Z + N === 1 ? '' : 's'}`);
+                addFact('Mass', typedMass ? `${(massMev / MEV_PER_U).toLocaleString(undefined, { maximumFractionDigits: 3 })} atomic mass units`
+                    : `About ${Z + N} atomic mass unit${Z + N === 1 ? '' : 's'}`);
             } else {
-                addFact('Mass', t.massLabel || formatMass(t));
+                // (as a Nullon, you weigh what you've drunk up)
+                addFact('Mass', typedMass || p.drunk ? formatMass({ mass: massMev }) : t.massLabel || formatMass(t));
             }
-            addFact('vs. up quark', t.compareLabel || compareToUp(t));
+            addFact('vs. up quark', typedMass || p.drunk ? compareToUp({ mass: massMev }) : t.compareLabel || compareToUp(t));
+            if (t === NULLON && p.isPlayer) addFact('Swallowed', `${p.eatenCount} thing${p.eatenCount === 1 ? '' : 's'}`);
             addFact('Charge', info.charge);
+            const matter = matterLabel(p);
+            if (matter) addFact('Matter?', matter);
             if (p.color) addFact('Color charge', p.color.replace('anti', 'anti-'));
             if (t.kind === 'hadron') {
                 addFact('Made of', t.madeOf || p.inner.map(q => q.name ? lowerName(q.name)
@@ -8822,7 +10016,479 @@
         function hideInfo() {
             selected = null;
             infoEl.classList.remove('open');
+            if (infoEl.contains(document.activeElement)) document.activeElement.blur(); // (puts an iPad keyboard away)
         }
+
+        // =====================================================================
+        // Physics off: change it! Type a new mass and size into the info card
+        // and the thing you clicked changes right away, for just that one or
+        // for every one like it (every blue up quark, every yellow star...).
+        // "Every one" also makes new ones spawn that way. Turning real physics
+        // back on puts everything back to its real mass and size.
+        // Click yourself to change yourself: you keep your new size and extra
+        // mass as you grow (see `you`). Enemies and other nebulas can't change.
+        // =====================================================================
+        const editEl = document.getElementById('edit');
+        const editWhat = document.getElementById('edit-what');
+        const editMass = document.getElementById('edit-mass');
+        const editMassUnit = document.getElementById('edit-mass-unit');
+        const editSize = document.getElementById('edit-size');
+        const editSizeUnit = document.getElementById('edit-size-unit');
+        const editScopeBox = document.getElementById('edit-scope');
+        const editEveryLabel = document.getElementById('edit-every-label');
+        const editHint = document.getElementById('edit-hint');
+        const editNote = document.getElementById('edit-note');
+        const editScopeEls = [...document.querySelectorAll('input[name="edit-scope"]')];
+        let editScope = 'one'; // 'one' or 'every' (kept while you click around)
+        let editShown = null;  // what the boxes were last filled in for
+        let editUnits = null;  // ...and which units they were in
+
+        // [name, how many of the base unit]. Base units: MeV/c², atomic mass
+        // units or kg for mass; × normal size, or meters across in space.
+        const EDIT_UNITS = {
+            particle: {
+                mass: [['MeV/c²', 1], ['GeV/c²', 1000]],
+                size: [['× normal size', 1]],
+            },
+            chem: {
+                mass: [['atomic mass units', 1]],
+                size: [['× normal size', 1]],
+            },
+            space: {
+                mass: [['picograms', 1e-15], ['micrograms', 1e-9], ['grams', 1e-3], ['kg', 1], ['tonnes', 1000],
+                       ['Earth masses', EARTH_KG], ['Jupiter masses', JUPITER_KG], ['Suns', SUN_KG]],
+                size: [['micrometers across', 1e-6], ['mm across', 1e-3], ['cm across', 0.01], ['m across', 1], ['km across', 1000]],
+            },
+        };
+        // You: as a particle or atom (MeV/c²), a molecule (MeV/c², shown in atomic
+        // mass units), in space (kg, meters) or as a nebula (Suns of gas, light-years)
+        EDIT_UNITS['you-particle'] = EDIT_UNITS.particle;
+        EDIT_UNITS['you-molecule'] = { mass: [['atomic mass units', MEV_PER_U]], size: EDIT_UNITS.chem.size };
+        EDIT_UNITS['you-space'] = EDIT_UNITS.space;
+        EDIT_UNITS['you-nebula'] = { mass: [['Suns of gas', 1]], size: [['light-years across', 1]] };
+        const SPACE_SIZE_LIMITS = [1e-9, 1e16]; // a billionth of a meter to about a light-year
+        const YOUR_SPACE_KG = [1e-15, 1e42];     // a picogram up to half a trillion Suns
+        const YOUR_BLACK_HOLE_MIN_KG = 1e12;     // (a black hole the mass of a mountain)
+        const NEBULA_LY_LIMITS = [1e-3, 1e7];
+
+        // Each kind of thing gets its own number, so "every one like it" can match it
+        const editIds = new WeakMap();
+        let editIdCount = 0;
+        function editIdOf(o) {
+            if (!o) return 0;
+            let id = editIds.get(o);
+            if (!id) editIds.set(o, id = ++editIdCount);
+            return id;
+        }
+        const editKindOf = (p) => p.dust ? 'space' : p.chem ? 'chem' : 'particle';
+        // What "every one like it" means: same particle and same color charge (every
+        // blue up quark), same atom or molecule, same kind of rock, world, star or remnant
+        function editKey(p) {
+            if (p.dust) return p.remnant ? 'r' + editIdOf(p.remnant) : 'd' + editIdOf(p.type) + '|' + editIdOf(p.look);
+            if (p.chem) return 'c' + p.formula;
+            return 'p' + editIdOf(p.type) + '|' + (p.color || '');
+        }
+        // Can you change it? (Only things floating free, or you, with physics off)
+        function editKind(p) {
+            if (p && p === player) return yourEditKind();
+            if (physicsOn || !p || p.type === ZEPHYR || p.falling || p.burning !== undefined) return null;
+            // floating free, or stuck to you in your group (not an atom of your molecule: that's you)
+            if (!free.includes(p) && !(cluster.includes(p) && !p.chemMember && p.type)) return null;
+            const kind = editKindOf(p);
+            if (kind !== 'space' && !(normalR(p, kind) > 0)) return null;
+            return kind;
+        }
+        const normalR = (p, kind) => kind === 'chem' ? p.layout.radius : p.type.radius;
+
+        function everyLabel(p) {
+            if (p.starGas) return 'Every cloud of star gas';
+            if (p.remnant) return `Every ${p.remnant.name.toLowerCase()}`;
+            if (p.dust) {
+                if (typeof p.look.color === 'string') return `Every ${p.look.color}`; // every yellow star
+                const name = p.type.name.toLowerCase(), what = p.look.what || '';
+                const like = what.match(/, like (.+)$/); // "Rock rusted red, like Mars"
+                if (like) return `Every ${name} like ${like[1]}`;
+                const stuff = what.split(/[,(]/)[0].trim(); // "Carbon, a lot like soot"
+                return stuff ? `Every ${name} made of ${stuff[0].toLowerCase() + stuff.slice(1)}` : `Every ${name}`;
+            }
+            if (p.chem) return p.type.kind === 'element' ? `Every ${p.type.name.toLowerCase()}` : `Every ${p.type.sym} molecule`;
+            return `Every ${p.color ? colorName(p.color) + ' ' : ''}${lowerName(p.type.name)}`;
+        }
+
+        // Its mass and size right now, in base units
+        function editMassOf(p, kind) {
+            if (p === player) return yourMassOf(kind);
+            if (kind === 'space') return dustMassKg(p);
+            if (p.massSet !== undefined) return p.massSet;
+            return (kind === 'chem' ? p.type.massU : p.type.mass) || 0;
+        }
+        function editSizeOf(p, kind) {
+            if (p === player) return yourSizeOf(kind);
+            return kind === 'space' ? dustRealSize(p.r) : p.r / normalR(p, kind);
+        }
+
+        // --- You ---
+        // Your normal size as a particle (as a Nullon: as big as you've grown)
+        const yourBaseRadius = () => player.type === NULLON && player.grownR ? player.grownR : player.type.radius;
+        function yourEditKind() {
+            if (physicsOn || player.type === ZEPHYR || ocBirth) return null; // (nothing can change a Zephyr-Philgem)
+            if (stage === 'nebula') return neb ? 'you-nebula' : null;
+            if (stage === 'dust') return 'you-space';
+            if (stage === 'molecule' && player.chem) return 'you-molecule';
+            return player.type.radius > 0 ? 'you-particle' : null;
+        }
+        function yourMassOf(kind) {
+            if (kind === 'you-space') return dustMassKg(player);
+            if (kind === 'you-nebula') return neb.gasSuns;
+            return massMeV(player) + yourPlus();
+        }
+        function yourSizeOf(kind) {
+            if (kind === 'you-space') return dustRealSize(player.r);
+            if (kind === 'you-nebula') return neb.ly;
+            return yourK();
+        }
+        function forgetYourEdits() {
+            you.form = '';
+            you.sizeK = 1;
+            you.plus = 0;
+            you.applied = 1;
+        }
+        // Changing yourself as what you are right now
+        function claimYourForm() {
+            if (you.form === yourForm()) return;
+            forgetYourEdits();
+            you.form = yourForm();
+        }
+        // Every step: as a particle, atom or molecule, the game gives you your
+        // normal size whenever you grow, so put your size back on top of it.
+        // (In space and as a nebula your size is changed once and you grow from there.)
+        function keepYourEdits() {
+            if (you.sizeK === 1 && you.plus === 0 && you.applied === 1) return;
+            if (you.form !== yourForm()) { forgetYourEdits(); return; } // you became something new: start fresh
+            if (you.sizeK === 1 && you.applied === 1) return;
+            const k = you.sizeK;
+            if (stage === 'particles' || (stage === 'molecule' && !player.chem)) {
+                if (player.type.radius > 0) {
+                    const r = clampTo(yourBaseRadius() * k, 0.05, WORLD.width / 8);
+                    if (player.r !== r) { player.r = r; player.mass = r * r; }
+                }
+            } else if (stage === 'molecule') {
+                for (const m of cluster) {
+                    if (!m.Z) continue;
+                    const r = atomDisplayRadius(m.Z) * k;
+                    if (m.r !== r) { m.r = r; m.mass = r * r; }
+                }
+            }
+            you.applied = k;
+        }
+        // Your mass: whatever you type in, and everything you eat adds to it
+        function setYourMass(kind, v) {
+            claimYourForm();
+            let limit = '';
+            if (kind === 'you-space') {
+                const min = dust.blackHole ? YOUR_BLACK_HOLE_MIN_KG : YOUR_SPACE_KG[0];
+                if (v < min) { v = min; limit = 'small'; }
+                if (v > YOUR_SPACE_KG[1]) { v = YOUR_SPACE_KG[1]; limit = 'big'; }
+            }
+            if (kind === 'you-space') freezeYourWorld();
+            const d = v - yourMassOf(kind);
+            you.plus += d;
+            if (kind === 'you-space') {
+                if (dust.blackHole) { // a black hole's size comes from its mass (its event horizon)
+                    dust.bhKg += d;
+                    sizeRemnant(player, REMNANTS.blackhole, dust.bhKg);
+                } else if (player.remnant) {
+                    player.remnantKg += d;
+                    player.massR = dustRForSize(Math.cbrt(player.remnantKg * 6 / (Math.PI * 1330))); // bumps like a star of its mass
+                    player.mass = player.massR * player.massR;
+                } // (a rock, planet or star: the extra mass is added on top, in dustMassKg)
+                updateSupernovaButton();
+            } else if (kind === 'you-nebula') {
+                neb.gasSuns += d;
+            }
+            updateStats();
+            return limit;
+        }
+        // In space: the first time you resize yourself, remember how big the things around
+        // you are, so new ones keep coming at those sizes (see sizeTierOf)
+        function freezeYourWorld() {
+            claimYourForm();
+            if (!resizedInSpace()) you.worldR = player.r;
+        }
+        // Your size: whatever you type in, and you keep growing from there. In space it
+        // doesn't change what you are (see sizeTierOf), or the kinds of things around you.
+        function setYourSize(kind, v) {
+            claimYourForm();
+            let size = v;
+            if (kind === 'you-space') {
+                freezeYourWorld();
+                size = clampTo(v, ...SPACE_SIZE_LIMITS);
+                const r = dustRForSize(size), k = r / player.r;
+                you.sizeK *= k;
+                player.r = r;
+                if (player.drawR) player.drawR *= k;
+                if (!remnantOf(player)) player.mass = r * r; // (a remnant still bumps as hard as its mass)
+            } else if (kind === 'you-nebula') {
+                size = clampTo(v, ...NEBULA_LY_LIMITS);
+                you.sizeK *= size / neb.ly;
+                neb.ly = size;
+            } else {
+                const natural = kind === 'you-particle' ? yourBaseRadius() : Math.max(1, clusterBounds().extent / you.sizeK);
+                const max = kind === 'you-particle' ? WORLD.width / 8 / natural : WORLD.width / 4 / natural; // has to fit between the walls
+                size = clampTo(v, 0.01, max);
+                you.sizeK = size;
+                keepYourEdits();
+            }
+            updateStats();
+            return size < v ? 'big' : size > v ? 'small' : '';
+        }
+        // Back to normal: take off the size and mass you typed in (keeping what you ate)
+        function undoYourEdits() {
+            if (you.form !== yourForm() || (you.sizeK === 1 && you.plus === 0)) { forgetYourEdits(); return false; }
+            const k = you.sizeK, plus = you.plus;
+            you.sizeK = 1;
+            you.plus = 0;
+            if (stage === 'dust') {
+                if (dust.blackHole) dust.bhKg = Math.max(dust.bhKg - plus, YOUR_BLACK_HOLE_MIN_KG);
+                else if (player.remnant) player.remnantKg = Math.max(player.remnantKg - plus, YOUR_SPACE_KG[0]);
+                const remnant = remnantOf(player);
+                if (remnant) {
+                    const r0 = player.r;
+                    sizeRemnant(player, remnant, dustMassKg(player));
+                    if (player.drawR) player.drawR *= player.r / r0;
+                } else {
+                    player.r = Math.max(dust.r0, player.r / k);
+                    player.mass = player.r * player.r;
+                    // (you stay what you are: if you ate a lot while you were big, your
+                    // next bite grows you into whatever that makes you, as usual)
+                }
+                updateSupernovaButton();
+            } else if (stage === 'nebula') {
+                neb.ly /= k;
+                neb.gasSuns = Math.max(0, neb.gasSuns - plus);
+            } else {
+                keepYourEdits(); // your normal size, right away
+            }
+            forgetYourEdits();
+            updateStats();
+            return true;
+        }
+
+        function rememberOriginal(p) {
+            if (!p.editOrig) p.editOrig = { r: p.r, mass: p.mass, drawR: p.drawR, kg: p.kg, remnantKg: p.remnantKg, massR: p.massR };
+        }
+        function restoreOriginal(p) {
+            const o = p.editOrig;
+            if (!o) return false;
+            p.r = o.r; p.mass = o.mass; p.drawR = o.drawR;
+            if (p.dust) { p.kg = o.kg; p.remnantKg = o.remnantKg; p.massR = o.massR; }
+            p.massSet = p.sizeSet = p.editOrig = undefined;
+            return true;
+        }
+
+        // How hard it bumps into you follows its mass, squished the same way
+        // the game squishes sizes (or, in space, as hard as a ball of that mass)
+        const squishMass = (mev) => Math.pow(1.4, 2 * Math.log10(Math.max(mev, 1e-3) / UP_MASS));
+        function setBumpMass(p, kind) {
+            if (kind === 'space') {
+                if (p.massSet === undefined) { if (!p.remnant) p.mass = p.r * p.r; return; }
+                const density = p.remnant ? 1330 : dustDensity(p) || 1330; // a remnant bumps like a star of its mass
+                p.massR = dustRForSize(Math.cbrt(dustMassKg(p) * 6 / (Math.PI * density)));
+                p.mass = p.massR * p.massR;
+                return;
+            }
+            const k = p.massSet === undefined ? 1 : clampTo(squishMass(massMeV(p)) / squishMass(p.type.mass || 0), 1e-4, 1e6);
+            p.mass = p.r * p.r * k;
+        }
+
+        function setEditMass(p, kind, v) {
+            rememberOriginal(p);
+            p.massSet = v;
+            if (kind === 'space') { if (p.remnant) p.remnantKg = v; else p.kg = v; }
+            setBumpMass(p, kind);
+        }
+        // Returns 'big' or 'small' if it had to stop at the biggest or smallest size that fits
+        function setEditSize(p, kind, v) {
+            rememberOriginal(p);
+            const old = p.r;
+            let size = v;
+            if (kind === 'space') {
+                size = clampTo(v, ...SPACE_SIZE_LIMITS);
+                p.r = dustRForSize(size);
+            } else {
+                const r0 = normalR(p, kind);
+                p.r = clampTo(r0 * v, 0.05, WORLD.width / 8); // has to fit between the walls
+                size = p.r / r0;
+            }
+            p.sizeSet = size;
+            if (p.drawR) p.drawR *= p.r / old;
+            setBumpMass(p, kind);
+            return size < v ? 'big' : size > v ? 'small' : '';
+        }
+
+        // New things that spawn follow any "every one like it" change
+        function applyEditRule(e) {
+            if (!editRules.size || physicsOn) return;
+            const rule = editRules.get(editKey(e));
+            if (!rule) return;
+            const kind = editKindOf(e);
+            if (rule.size !== undefined) setEditSize(e, kind, rule.size);
+            if (rule.mass !== undefined) setEditMass(e, kind, rule.mass);
+        }
+        function saveEditRule(p, field, v) {
+            const key = editKey(p);
+            editRules.set(key, { ...editRules.get(key), [field]: v });
+        }
+        // Just this one, or every one like it that's around right now
+        function editTargets(p) {
+            if (editScope !== 'every') return [p];
+            const key = editKey(p);
+            const stuckToYou = cluster.filter(q => q !== player && !q.chemMember && q.type);
+            return [...free, ...stuckToYou].filter(q => q === p || (q.type !== ZEPHYR && !q.falling && q.burning === undefined && editKey(q) === key));
+        }
+
+        // Turning real physics back on: everything goes back to its real mass and size
+        function undoAllEdits() {
+            editRules.clear();
+            let n = 0;
+            for (const q of free) if (restoreOriginal(q)) n++;
+            for (const q of cluster) if (restoreOriginal(q)) n++;
+            if (undoYourEdits()) n++;
+            return n;
+        }
+
+        // "2.5", "1,000", "3e30" and "3 x 10^30" all work. No negative numbers.
+        function parseAmount(text) {
+            let s = text.replace(/[\s,_]/g, '').replace(/[×*]/g, 'x');
+            const pow = s.match(/^(?:(.+)x)?10\^([+-]?\d+)$/i);
+            if (pow) s = (pow[1] || '1') + 'e' + pow[2];
+            return /^\+?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(s) ? Number(s) : NaN;
+        }
+        function fmtAmount(n) {
+            if (!Number.isFinite(n)) return '';
+            if (n === 0) return '0';
+            if (n >= 1e9 || n < 1e-3) return n.toExponential(3).replace(/\.?0+e/, 'e').replace('e+', 'e');
+            return String(Number(n.toPrecision(6)));
+        }
+        // Units to pick from, starting on the one that makes the number easy to read
+        function fillUnits(sel, units, value) {
+            sel.replaceChildren(...units.map(([name, k]) => new Option(name, k)));
+            let pick = 0;
+            units.forEach(([, k], i) => { if (value >= k) pick = i; });
+            sel.selectedIndex = pick;
+            sel.disabled = units.length < 2;
+        }
+
+        function updateEditor() {
+            const p = selected, kind = editKind(p);
+            editEl.hidden = !kind;
+            if (!kind) { editShown = null; return; }
+            const mine = p === player;
+            // (an atom's mass reads best in atomic mass units)
+            const units = kind === 'you-particle' && player.type.kind === 'atom' ? EDIT_UNITS['you-molecule'] : EDIT_UNITS[kind];
+            if (editShown !== p || editUnits !== units) { // just clicked it (or you became something new): start fresh
+                editShown = p;
+                editUnits = units;
+                fillUnits(editMassUnit, units.mass, editMassOf(p, kind));
+                fillUnits(editSizeUnit, units.size, editSizeOf(p, kind));
+                editMass.classList.remove('bad');
+                editSize.classList.remove('bad');
+                editNote.textContent = '';
+            }
+            // (never change a box while you're typing in it)
+            if (document.activeElement !== editMass) editMass.value = fmtAmount(editMassOf(p, kind) / Number(editMassUnit.value));
+            if (document.activeElement !== editSize) editSize.value = fmtAmount(editSizeOf(p, kind) / Number(editSizeUnit.value));
+            editWhat.textContent = mine ? 'Change yourself' : 'Change it';
+            editScopeBox.hidden = mine; // there's only one of you
+            editHint.hidden = !mine;
+            editHint.textContent = kind === 'you-space'
+                ? "You stay what you are, and so does everything around you. What you eat still adds on."
+                : 'You keep this as you grow: what you eat adds on from here.';
+            if (mine) return;
+            editEveryLabel.textContent = everyLabel(p);
+            for (const el of editScopeEls) el.checked = el.value === editScope;
+        }
+
+        // Typing: it changes as you type
+        function typedIn(field) {
+            const p = selected, kind = editKind(p);
+            if (!kind) return;
+            const input = field === 'mass' ? editMass : editSize;
+            const unit = Number((field === 'mass' ? editMassUnit : editSizeUnit).value);
+            const n = parseAmount(input.value);
+            const v = n * unit;
+            const ok = Number.isFinite(v) && (field === 'mass' ? v >= 0 : v > 0);
+            input.classList.toggle('bad', !ok && input.value.trim() !== '');
+            if (!ok) return;
+            let limit = '';
+            if (p === player) {
+                limit = field === 'mass' ? setYourMass(kind, v) : setYourSize(kind, v);
+            } else {
+                for (const q of editTargets(p)) {
+                    if (field === 'mass') setEditMass(q, kind, v);
+                    else limit = setEditSize(q, kind, v) || limit;
+                }
+                if (editScope === 'every') saveEditRule(p, field, v);
+            }
+            editNote.textContent = limit === 'big' ? "That's as big as it can get here!"
+                : limit === 'small' ? "That's as small as it can get!" : '';
+            showInfo(p); // the facts (and, in space, the mass that goes with a new size) update too
+        }
+        editMass.addEventListener('input', () => typedIn('mass'));
+        editSize.addEventListener('input', () => typedIn('size'));
+        for (const input of [editMass, editSize]) {
+            input.addEventListener('keydown', (e) => {
+                e.stopPropagation(); // typing doesn't steer you, restart, or fire a Hyper Pulse
+                if (e.key === 'Enter' || e.key === 'Escape') input.blur();
+            });
+            input.addEventListener('blur', () => { // show the number as it ended up
+                input.classList.remove('bad');
+                if (window.scrollX || window.scrollY) window.scrollTo(0, 0); // an iPad can leave the page scrolled after its keyboard
+                if (selected) updateEditor();
+            });
+        }
+        // A different unit: same mass or size, the number changes to match
+        for (const [sel, input, field] of [[editMassUnit, editMass, 'mass'], [editSizeUnit, editSize, 'size']]) {
+            sel.addEventListener('change', () => {
+                sel.blur(); // so the keyboard keeps steering you
+                const p = selected, kind = editKind(p);
+                if (!kind) return;
+                const value = field === 'mass' ? editMassOf(p, kind) : editSizeOf(p, kind);
+                input.value = fmtAmount(value / Number(sel.value));
+                input.classList.remove('bad');
+            });
+        }
+        // Switching to "every one like it": they all change to match this one
+        for (const el of editScopeEls) {
+            el.addEventListener('change', () => {
+                el.blur();
+                editScope = el.value;
+                const p = selected, kind = editKind(p);
+                if (!kind || p === player || editScope !== 'every') return;
+                const others = editTargets(p).filter(q => q !== p);
+                if (p.sizeSet !== undefined) {
+                    saveEditRule(p, 'size', p.sizeSet);
+                    for (const q of others) setEditSize(q, kind, p.sizeSet);
+                }
+                if (p.massSet !== undefined) {
+                    saveEditRule(p, 'mass', p.massSet);
+                    for (const q of others) setEditMass(q, kind, p.massSet);
+                }
+            });
+        }
+        document.getElementById('edit-reset').addEventListener('click', (e) => {
+            e.currentTarget.blur();
+            const p = selected;
+            if (!editKind(p)) return;
+            if (p === player) {
+                undoYourEdits();
+            } else {
+                if (editScope === 'every') editRules.delete(editKey(p));
+                for (const q of editTargets(p)) restoreOriginal(q);
+            }
+            editShown = null; // fill the boxes in fresh
+            showInfo(p);
+        });
 
         const toWorld = (e) => [view.x + e.clientX / view.zoom, view.y + e.clientY / view.zoom];
         canvas.addEventListener('click', (e) => {
@@ -9125,6 +10791,7 @@
             physicsOn = on;
             try { localStorage.setItem(PHYSICS_KEY, physicsOn ? 'on' : 'off'); } catch (err) { /* still works this game */ }
             showPhysicsButton();
+            const undone = physicsOn ? undoAllEdits() : 0; // real physics: real masses and sizes again
             if (stage === 'molecule') refreshMolecule(false);
             const wasOcamathron = physicsOn && isGiant(player.type);
             const wasHiem = physicsOn && player.type === HIEMADECTICUS;
@@ -9148,9 +10815,10 @@
                 updateStats();
             } else if (announce) {
                 showToast(physicsOn ? 'Real physics ON' : 'Physics OFF!', physicsOn
-                    ? 'Only real, stable molecules and real orbits, following the rules of nature'
-                    : "Anything goes! Merge with anything, orbit anything. Tap 🎲 to start as any particle");
+                    ? (undone ? 'Everything you changed is back to its real mass and size' : 'Only real, stable molecules and real orbits, following the rules of nature')
+                    : "Anything goes! Merge with anything, orbit anything, and click anything to change its mass and size. Tap 🎲 to start as any particle");
             }
+            if (selected) showInfo(selected); // (the "Change it" boxes only show with physics off)
         }
         showPhysicsButton();
         physicsEl.addEventListener('click', () => {
@@ -9239,6 +10907,46 @@
                 : "You'll bounce off particles, atoms and molecules instead of merging");
         });
 
+        // --- Matter + antimatter (physics off only: with real physics it always happens) ---
+        // One toggle for everything else, one for you. Yours says what you'd annihilate
+        // with: antimatter if you're matter, matter if you're antimatter.
+        function showAnniButtons() {
+            const others = document.getElementById('anni-btn'), mine = document.getElementById('anni-you-btn');
+            others.textContent = `\u2738 Matter + antimatter: ${anniOthersOn ? 'ON' : 'OFF'}`;
+            others.classList.toggle('off', !anniOthersOn);
+            others.title = anniOthersOn
+                ? 'Antimatter that touches matter annihilates into light. Tap to turn it off (it always happens with real physics)'
+                : 'Antimatter and matter float past each other. Tap to make them annihilate when they touch';
+            const kind = yourMatterKind();
+            const what = kind === 'matter' ? 'antimatter' : kind === 'anti' ? 'matter' : 'opposites';
+            const text = `\u2604 You + ${what}: ${anniYouOn ? 'ON' : 'OFF'}`;
+            if (mine.textContent !== text) mine.textContent = text;
+            mine.classList.toggle('off', !anniYouOn);
+            mine.title = anniYouOn
+                ? `If you touch ${what === 'opposites' ? 'your opposite' : what}, you annihilate into light. Tap to turn it off`
+                : `You bump into ${what === 'opposites' ? 'your opposites' : what}. Tap to annihilate when you touch`;
+        }
+        showAnniButtons();
+        document.getElementById('anni-btn').addEventListener('click', (e) => {
+            anniOthersOn = !anniOthersOn;
+            try { localStorage.setItem(ANNI_KEY, anniOthersOn ? 'on' : 'off'); } catch (err) { /* still works this game */ }
+            showAnniButtons();
+            e.currentTarget.blur(); // so the keyboard keeps steering you
+            showToast(anniOthersOn ? 'Matter + antimatter ON' : 'Matter + antimatter OFF', anniOthersOn
+                ? 'When antimatter touches matter, they annihilate into light'
+                : 'Antimatter and matter float past each other');
+        });
+        document.getElementById('anni-you-btn').addEventListener('click', (e) => {
+            anniYouOn = !anniYouOn;
+            try { localStorage.setItem(ANNI_YOU_KEY, anniYouOn ? 'on' : 'off'); } catch (err) { /* still works this game */ }
+            showAnniButtons();
+            e.currentTarget.blur();
+            const kind = yourMatterKind(), what = kind === 'matter' ? 'antimatter' : kind === 'anti' ? 'matter' : 'your opposite';
+            showToast(anniYouOn ? `You + ${what} ON` : `You + ${what} OFF`, anniYouOn
+                ? `Touch ${what} and you annihilate into light!`
+                : `You just bump into ${what}`);
+        });
+
         function showCleanupButton() {
             cleanupEl.textContent = cleanupOn ? '🧹 Cleanup: ON' : '🧹 Cleanup: OFF';
             cleanupEl.classList.toggle('off', !cleanupOn);
@@ -9309,18 +11017,21 @@
             dustGrowEl.textContent = dustGrowOn ? '\ud83c\udf11 Become dust: ON' : '\ud83c\udf11 Become dust: OFF';
             dustGrowEl.classList.toggle('off', !dustGrowOn);
             dustGrowEl.title = dustGrowOn
-                ? `A molecule as big as it can get (or ${CLUMP_SIZE} real molecules stuck together) becomes a dust grain. Tap to stay at molecule scale`
-                : 'You stay at molecule scale however big you get. Tap to become a dust grain again';
+                ? `At ${MAX_MOLECULE_ATOMS} atoms (or ${CLUMP_SIZE} real molecules stuck together) you become a dust grain. Tap to stay a molecule (up to ${MAX_MOLECULE_ATOMS_OFF.toLocaleString()} atoms with physics off)`
+                : `You stay at molecule scale (up to ${MAX_MOLECULE_ATOMS_OFF.toLocaleString()} atoms with physics off, or ${MAX_MOLECULE_ATOMS} with real physics). Tap to become a dust grain again`;
         }
         showDustGrowButton();
         dustGrowEl.addEventListener('click', () => {
             dustGrowOn = !dustGrowOn;
             try { localStorage.setItem(DUSTGROW_KEY, dustGrowOn ? 'on' : 'off'); } catch (err) { /* still works this game */ }
             showDustGrowButton();
+            updateStats();
             dustGrowEl.blur(); // so the keyboard keeps steering you
             showToast(dustGrowOn ? 'Become dust ON' : 'Become dust OFF', dustGrowOn
                 ? 'When your molecule is as big as it can get, you become a speck of space dust'
-                : "You'll stay a molecule, however big you get");
+                : physicsOn
+                ? `You'll stay a molecule up to ${MAX_MOLECULE_ATOMS} atoms (turn physics off to grow up to ${MAX_MOLECULE_ATOMS_OFF.toLocaleString()}!)`
+                : `You'll stay a molecule — grow up to ${MAX_MOLECULE_ATOMS_OFF.toLocaleString()} atoms!`);
         });
 
         // --- Main menu, and the particle picker (physics off only) ---
@@ -9369,6 +11080,7 @@
 
         // Turn the player (still at the very start) into any particle
         function becomeParticle(type, color, quiet) {
+            anniRespawn = null; anniGrace = 0; anniShield = 0;
             const oldType = player.type;
             if (stage === 'molecule') {
                 // At molecule scale only the giants are big enough to be: you stop
@@ -9379,10 +11091,13 @@
                 bonds.length = 0;
                 stuck.length = 0;
                 bondedPairs = new Set();
+                molBondPairs = [];
                 molBondOrders = [];
+                clusterGrid = null;
             }
             const fresh = makeEntity(type, player.x, player.y);
-            for (const k of ['color', 'inner', 'spin', 'spinSpeed', 'atom', 'parts']) delete player[k];
+            forgetYourEdits(); // a fresh start: normal size and mass
+            for (const k of ['color', 'inner', 'spin', 'spinSpeed', 'atom', 'parts', 'drunk', 'grownR', 'stolen', 'victims', 'eatenCount']) delete player[k];
             player.type = type;
             player.r = type.radius;
             player.mass = player.r * player.r;
@@ -9390,6 +11105,9 @@
             if (fresh.color) player.color = color || fresh.color;
             if (fresh.inner) player.inner = fresh.inner;
             if (fresh.spin !== undefined) { player.spin = 0; player.spinSpeed = 0.4; }
+            if (type === NULLON) { // empty, for now: it grows with everything it swallows
+                Object.assign(player, { spin: 0, spinSpeed: 1.2, drunk: 0, grownR: type.radius, stolen: [], victims: [], eatenCount: 0 });
+            }
             if (type.id === 'proton') player.atom = { Z: 1, N: 0, E: 0 };
             if (type.id === 'neutron') player.atom = { Z: 0, N: 1, E: 0 };
             if (type.id === 'alpha') { player.atom = { Z: 2, N: 2, E: 0 }; refreshAtom(); }
@@ -9405,6 +11123,8 @@
                 ? 'Your light tears apart anything that comes close. Press Space or tap 💥 Hyper Pulse to blast the whole map!'
                 : type === HIEMADECTICUS
                 ? "Your light tears apart anything grouped that comes close. Find the other two Hiemadecticus: if all three of you touch, you'll fuse into an Ocamathron!"
+                : type === NULLON
+                ? "Everything inside your dashed circle gets pulled in, shrinks, and streams into you. Watch out: an Ocamathron's or Hiemadecticus's light bursts you!"
                 : 'Physics is off: touch anything to merge with it');
         }
 
@@ -9448,7 +11168,7 @@
                 h.textContent = title;
                 const grid = document.createElement('div');
                 grid.className = 'pick-grid';
-                for (const t of [...TYPES, OCAMATHRON, HIEMADECTICUS, ZEPHYR, NEBULA_TYPE].filter(match)) {
+                for (const t of [...TYPES, OCAMATHRON, HIEMADECTICUS, ZEPHYR, NULLON, NEBULA_TYPE].filter(match)) {
                     const b = document.createElement('button');
                     b.type = 'button';
                     b.className = 'pick';
@@ -9463,6 +11183,10 @@
                     if (t === ZEPHYR) {
                         sw.style.background = ZEPHYR_SWATCH;
                         sw.style.borderRadius = '30%';
+                        sw.style.boxShadow = `0 0 12px ${t.glow}`;
+                    }
+                    if (t === NULLON) { // a dark hole with a purple ring
+                        sw.style.background = 'radial-gradient(circle, #05010c 52%, #b07aff 58%, #7a3cff 66%, #3a1a7a 76%)';
                         sw.style.boxShadow = `0 0 12px ${t.glow}`;
                     }
                     if (t === NEBULA_TYPE) sw.style.background = 'radial-gradient(circle at 40% 40%, #fff8, #ff5f9a 30%, #8a6cff 55%, #5ab0ff 70%, #0000 76%)';
@@ -9482,7 +11206,7 @@
         const startParams = new URLSearchParams(location.search);
         const startAs = startParams.get('as');
         if (startAs) history.replaceState(null, '', location.pathname); // so Start over shows the menu again
-        const startType = startAs && [...TYPES, OCAMATHRON, HIEMADECTICUS, ZEPHYR, NEBULA_TYPE].find(t => t.id === startAs);
+        const startType = startAs && [...TYPES, OCAMATHRON, HIEMADECTICUS, ZEPHYR, NULLON, NEBULA_TYPE].find(t => t.id === startAs);
         const devStage = startParams.get('devstage');
         if (devStage) history.replaceState(null, '', location.pathname);
         const startAsNebula = startType === NEBULA_TYPE; // with physics on or off
@@ -9663,6 +11387,11 @@
                     if (physicsOn) setPhysics(false, false);
                     devClear();
                     becomeParticle(ZEPHYR, null, true);
+                },
+                nullon: () => {
+                    if (physicsOn) setPhysics(false, false);
+                    devClear();
+                    becomeParticle(NULLON, null, true);
                 },
                 bigOn: () => { setPhysics(true, false); devMolecule(BIGGEST_REAL); },
                 bigOff: () => { setPhysics(false, false); devMolecule(BIGGEST_OFF); },
