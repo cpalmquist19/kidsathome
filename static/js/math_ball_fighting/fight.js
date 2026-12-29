@@ -43,8 +43,8 @@
     hyper: function (arrows, x, name) { return { h: { a: arrows, x: x }, name: name }; },
     // growth-class value: class r at input n. Anything in a higher class beats anything lower.
     //   0.5 REX from expansion on (past Graham's number, below TREE(3))
-    //   1 TREE · 2 SCG · 3 Loader · 10 Busy Beaver · 11 Rayo · 11.5 Fish 7 · 12 BIG FOOT · 12.5 Garden
-    //   13 Oblivion · 14 Utter Oblivion · 1000 Infinity · 2000 fictional numbers (beyond infinity)
+    //   1 TREE · 2 SCG · 3 Loader · 10 Busy Beaver · 11 Rayo · 11.5 Fish 7 · 12 FOOT · 12.2 Little Bigeddon · 12.5 Garden
+    //   13 Oblivion · 14 Utter Oblivion · 15 Ultimate Oblivion · 1000 Infinity · 2000 fictional numbers (beyond infinity)
     //   3000 built from every number in the game (Numbers 6, Heavenly Angel God Infinity 12),
     //        so beyond every fictional number
     // x (optional) breaks ties at the same r and n: "a bit more than f(n)", like Rayo's number
@@ -101,7 +101,7 @@
     }
   };
 
-  var CLASS_NAMES = { 0.5: 'REX', 1000: '∞', 2000: 'Fictional', 3000: 'Numbers', 1: 'TREE', 2: 'SCG-class', 3: 'Loader-class', 10: 'BB', 11: 'Rayo', 11.5: 'F₇', 12: 'FOOT', 12.5: 'Garden f', 13: 'Oblivion', 14: 'Utter Oblivion' };
+  var CLASS_NAMES = { 0.5: 'REX', 1000: '∞', 2000: 'Fictional', 3000: 'Numbers', 1: 'TREE', 2: 'SCG-class', 3: 'Loader-class', 10: 'BB', 11: 'Rayo', 11.5: 'F₇', 12: 'FOOT', 12.2: 'Little Bigeddon', 12.5: 'Garden f', 13: 'Oblivion', 14: 'Utter Oblivion', 15: 'Ultimate Oblivion' };
   var SUB = '₀₁₂₃₄₅₆₇₈₉';
   // Infinity: no number of finite hits ever reaches it. Fictional numbers sit above it.
   MBF.INFINITY = { g: { r: 1000, n: { b: 0n } }, name: '∞' };
@@ -109,6 +109,8 @@
   // but a few more symbols of logic (Rayo(10^100 + a little)) already beat it, so it sits just
   // above Rayo's number in the same class. Rayo's number ^ Rayo's number sits between them.
   var GOOGOL = 10n ** 100n;
+  MBF.RAYO = V.cls(11, { b: GOOGOL }, "Rayo's number");
+  MBF.RAYO_STAR = V.cls(11, MBF.RAYO, 'Rayo*(RAYO)');
   MBF.GOTCH = V.cls(11, { b: GOOGOL }, 'Gotchrognathicus', 2);
   MBF.RAYO_POW_RAYO = V.cls(11, { b: GOOGOL }, "Rayo's number ^ Rayo's number", 1);
   // Numbers: every number ball in the game added up (Infinity and every fictional number too),
@@ -151,10 +153,17 @@
     if (ball.special === 'tree3') return V.cls(1, { b: 3n }, 'TREE(3)');
     if (ball.special === 'scg13') return scgClass(13, true, 'SCG(13)');
     if (ball.special === 'loader') return V.cls(3, { b: 5n }, "Loader's number");   // D^5(99)
-    if (ball.special === 'rayo') return V.cls(11, { b: 10n ** 100n }, "Rayo's number");
+    if (ball.special === 'bb745') return MBF.fnValue('bb', 745);        // Busy Beaver 745 (independent of ZFC)
+    if (ball.special === 'rayo') return MBF.RAYO;
+    if (ball.special === 'rayostar') return MBF.RAYO_STAR;
     if (ball.special === 'gotch') return MBF.GOTCH;
     if (ball.special === 'bb6') return MBF.fnValue('bb', 6);          // more than 2↑↑↑5
     if (ball.special === 'bigfoot') return V.cls(12, { b: 1n }, 'BIG FOOT');
+    if (ball.special === 'insanefoot') return V.cls(12, { b: 2n }, 'INSANE FOOT');
+    if (ball.special === 'hyperfoot') return V.cls(12, { b: 3n }, 'HYPER FOOT');
+    if (ball.special === 'ultrafoot') return V.cls(12, { b: 4n }, 'ULTRA FOOT');
+    if (ball.special === 'omnifoot') return V.cls(12, { b: 5n }, 'OMNI FOOT');
+    if (ball.special === 'littlebigeddon') return V.cls(12.2, { b: 1n }, 'Little Bigeddon');
     if (ball.special === 'sscg3') return sscg(3);
     if (ball.special === 'fish7') return fish7(63);
     if (ball.special === 'lngn') return gardenF(10);
@@ -164,6 +173,7 @@
     if (ball.fictional) return V.cls(2000, { b: BigInt(ball.frank) }, ball.name);
     if (ball.special === 'oblivion') return V.cls(13, { b: 1n }, 'Oblivion');
     if (ball.special === 'utter') return V.cls(14, { b: 1n }, 'Utter Oblivion');
+    if (ball.special === 'ultimate_oblivion') return V.cls(15, { b: 1n }, 'Ultimate Oblivion');
     if (ball.special === 'moser') {
       // 2 inside a mega-gon. Roughly 10 ↑^(mega) 10, with mega itself a tower about 257 tens tall.
       return V.hyper({ m: { L: 257, t: 1 } }, 10, "Moser's number");
@@ -466,6 +476,7 @@
     if (fn === 'ack' || fn === 'graham' || fn === 'tree' || fn === 'bb' || fn === 'sscg' || fn === 'scg' ||
         fn === 'arrows' || fn === 'tet' || fn === 'circle' || fn === 'loaderD' || fn === 'fish7' || fn === 'garden' ||
         fn === 'rex') {
+      if (fn === 'bb' && hp.g && hp.g.r === 10 && hp.g.n && hp.g.n.b !== undefined) return hp.g.n;
       // these explode so fast that the total is just the latest hit: walk forward
       var dealt = V.zero();
       for (var k = 1; k <= 200; k++) {

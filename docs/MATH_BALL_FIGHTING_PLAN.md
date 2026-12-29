@@ -195,4 +195,12 @@ Effects stack.
      numbers get one of four by name. Fight mode locks the aim ~0.3 s before firing so you can dodge;
      Watch mode aims at the last moment and leads the target.
    - Sound was built (commit 480202f) and then removed: not wanted. audio.js is in git history.
+   - Added after: 10^60^10^10^10^10^10^10^10 (power tower between Googolplexplex and BB(6), stored as `{L: 9, t: 1.000000001}`
+     with stacked-strata shader), BB(745) (class 10 at n = 745, between Loader's number and Rayo's number; dual-tape ZFC
+     shader; BB(n) hits it on hit 745), the FOOT extensions INSANE FOOT, HYPER FOOT, ULTRA FOOT and OMNI FOOT (class 12 at
+     n = 2..5 above BIG FOOT, escalating footprint shaders and stomp waves), Little Bigeddon (class 12.2, between OMNI FOOT
+     and Large Number Garden Number, cracked obsidian logic-ring shader), and Ultimate Oblivion from HaydenTheGoogologist2009
+     (class 15, above Utter Oblivion, nested mini-black-hole meta-tunnel shader).
+   - Added after: Rayo*(RAYO) = Rayo(Rayo(10¹⁰⁰)) (same as Rayo's number, but with Rayo's number symbols instead of a googol;
+     class 11 with n = MBF.RAYO, between Gotchrognathicus and Fish number 7; recursive golden eye-in-eye shader).
    - Shorts (9:16) layout, Calm-effects tuning, polish.
