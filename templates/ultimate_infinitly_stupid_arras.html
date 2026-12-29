@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="en" translate="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="google" content="notranslate">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Ultimate Infinitly Stupid Arras.io</title>
+    <style>
+        * { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+            background: #cdcdcd;
+            font-family: Ubuntu, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+        #game-canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        /* ================= HUD ================= */
+        #hud-left {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-width: 340px;
+            pointer-events: none;
+        }
+        #hud-left > * { pointer-events: auto; }
+
+        .hud-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 13px;
+            border-radius: 7px;
+            border: 2px solid rgba(0, 0, 0, 0.25);
+            background: rgba(34, 38, 46, 0.72);
+            color: #fff;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            backdrop-filter: blur(4px);
+            transition: background 0.14s ease, transform 0.12s ease;
+        }
+        .hud-btn:hover { background: rgba(34, 38, 46, 0.92); transform: translateY(-1px); }
+        .hud-btn.active { background: rgba(60, 164, 203, 0.92); border-color: #2d7b98; }
+        .hud-btn.primary { background: rgba(45, 123, 152, 0.92); border-color: #1f5970; }
+
+        #upgrade-tray {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            max-width: 318px;
+        }
+        .upgrade-card {
+            width: 72px;
+            padding: 4px 4px 5px;
+            border-radius: 8px;
+            border: 3px solid rgba(0, 0, 0, 0.35);
+            color: #fff;
+            font-size: 10px;
+            font-weight: 800;
+            text-align: center;
+            cursor: pointer;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+            transition: transform 0.12s ease, filter 0.12s ease;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+        }
+        .upgrade-card:hover { transform: scale(1.06); filter: brightness(1.08); }
+        .upgrade-card canvas { display: block; width: 60px; height: 52px; margin: 0 auto; }
+        .upgrade-card span {
+            display: block;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+        }
+
+        #hud-right {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .score-pill {
+            padding: 7px 13px;
+            border-radius: 7px;
+            background: rgba(34, 38, 46, 0.72);
+            color: #fff;
+            font-weight: 800;
+            font-size: 13px;
+            border: 2px solid rgba(0, 0, 0, 0.25);
+        }
+        .score-pill b { color: #ffe869; }
+
+        #bottom-hud {
+            position: fixed;
+            bottom: 12px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            pointer-events: none;
+            max-width: calc(100vw - 24px);
+        }
+        #tank-label {
+            padding: 5px 18px;
+            border-radius: 7px;
+            background: rgba(34, 38, 46, 0.68);
+            color: #fff;
+            font-weight: 800;
+            font-size: 15px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(255, 255, 255, 0.14);
+        }
+        #controls-hint {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: rgba(40, 44, 52, 0.78);
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        /* ================= TANK PICKER MODAL ================= */
+        #tank-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(15, 20, 30, 0.55);
+            backdrop-filter: blur(4px);
+        }
+        #tank-modal.hidden, #shape-modal.hidden { display: none !important; }
+        .modal-panel {
+            width: min(980px, 100%);
+            height: min(86vh, 760px);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 18px;
+            border-radius: 16px;
+            background: #232833;
+            color: #f1f5f9;
+            border: 3px solid #475569;
+            box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+        }
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .modal-head h2 { margin: 0; font-size: 20px; font-weight: 900; }
+        .modal-head span { color: #3ca4cb; }
+        #tank-close {
+            width: 34px; height: 34px;
+            border-radius: 8px; border: 2px solid #475569;
+            background: #334155; color: #fff; font-size: 18px; font-weight: 800; cursor: pointer;
+        }
+        #tank-close:hover { background: #ef4444; border-color: #b91c1c; }
+
+        .modal-controls {
+            display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        }
+        #tank-search {
+            flex: 1 1 220px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 2px solid #475569;
+            background: #141821;
+            color: #fff;
+            font-size: 13px;
+            outline: none;
+        }
+        #tank-search:focus { border-color: #3ca4cb; }
+        #branch-strip {
+            display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; flex-shrink: 0;
+        }
+        .branch-chip {
+            flex: 0 0 auto;
+            padding: 5px 11px;
+            border-radius: 999px;
+            border: 2px solid #475569;
+            background: #1b202b;
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .branch-chip.active {
+            color: #fff;
+            border-color: var(--bcol, #3ca4cb);
+            background: rgba(60, 164, 203, 0.28);
+        }
+        #tank-grid {
+            flex: 1 1 auto;
+            overflow-y: auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+            gap: 8px;
+            padding: 2px 4px 4px 2px;
+            align-content: start;
+        }
+        .tank-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px 6px 7px;
+            border-radius: 10px;
+            border: 2px solid #3c4657;
+            background: #d5d7db;
+            color: #1e293b;
+            cursor: pointer;
+            transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+        }
+        .tank-card:hover { transform: translateY(-2px); border-color: #3ca4cb; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35); }
+        .tank-card.current { border-color: #ffe869; box-shadow: 0 0 0 2px #ffe869; }
+        .tank-card canvas { width: 92px; height: 76px; display: block; }
+        .tank-card .t-name {
+            margin-top: 2px;
+            font-size: 11.5px;
+            font-weight: 800;
+            text-align: center;
+            line-height: 1.15;
+            max-width: 100%;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+        }
+        .tank-card .t-branch {
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #475569;
+            margin-top: 2px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        #mobile-repel-btn {
+            position: fixed;
+            right: max(16px, env(safe-area-inset-right));
+            bottom: max(84px, calc(env(safe-area-inset-bottom) + 72px));
+            z-index: 25;
+            display: none;
+            padding: 14px 20px;
+            border-radius: 999px;
+            border: 3px solid rgba(255, 255, 255, 0.45);
+            background: rgba(168, 85, 247, 0.85);
+            color: #fff;
+            font-weight: 900;
+            font-size: 14px;
+            touch-action: none;
+        }
+        #mobile-repel-btn.visible { display: inline-flex; }
+        #mobile-repel-btn.active { background: rgba(236, 72, 153, 0.95); transform: scale(0.95); }
+
+        @media (max-width: 900px), (pointer: coarse) {
+            #controls-hint { display: none; }
+            #hud-left { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); max-width: 56vw; }
+            #hud-right { top: max(8px, env(safe-area-inset-top)); right: max(8px, env(safe-area-inset-right)); max-width: 42vw; gap: 4px; }
+            .hud-btn, .score-pill { padding: 5px 9px; font-size: 11px; border-radius: 6px; }
+            #bottom-hud { bottom: max(8px, env(safe-area-inset-bottom)); }
+            #tank-label { font-size: 12.5px; padding: 4px 12px; }
+            #upgrade-tray { max-width: 220px; gap: 4px; }
+            .upgrade-card { width: 58px; }
+            .upgrade-card canvas { width: 48px; height: 42px; }
+            .modal-panel { height: calc(100vh - 24px); padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game-canvas" aria-label="Ultimate Infinitly Stupid Arras.io"></canvas>
+
+    <div id="hud-left">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <a class="hud-btn" href="/">&larr; Home</a>
+            <button type="button" class="hud-btn primary" id="open-tanks-btn">All Tanks (<span id="tank-total">0</span>) [T]</button>
+            <button type="button" class="hud-btn" id="open-shapes-btn" style="background:rgba(16,140,104,0.92);border-color:#0b6e52;">Shapes (<span id="shape-total">0</span>) [G]</button>
+        </div>
+        <div id="upgrade-tray" aria-label="Direct tank upgrades"></div>
+    </div>
+
+    <div id="hud-right">
+        <button type="button" class="hud-btn active" id="knockback-btn">Knockback: ON [K]</button>
+        <button type="button" class="hud-btn active" id="damage-btn">Take Damage: ON [I]</button>
+        <button type="button" class="hud-btn" id="autofire-btn">Auto-Fire [E]</button>
+        <button type="button" class="hud-btn" id="autospin-btn">Auto-Spin [C]</button>
+        <div class="score-pill">HP <b id="hp-val" style="color:#85e37d;">100</b></div>
+        <div class="score-pill">Score <b id="score-val">0</b></div>
+    </div>
+
+    <button type="button" id="mobile-repel-btn">REPEL</button>
+
+    <div id="bottom-hud">
+        <div id="tank-label">Ultimate Infinitly Stupid Arras.io &middot; <span id="current-tank-name">Basic</span></div>
+        <div id="controls-hint">WASD move &middot; Click/Space shoot &middot; Right-click repel drones &middot; K Knockback &middot; I Take Damage &middot; E Auto-Fire &middot; C Auto-Spin &middot; T Tanks &middot; G Shapes</div>
+    </div>
+
+    <div id="tank-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Choose Arras.io tank">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2>Choose a Tank <span>(<span id="modal-count">0</span> Arras.io Classes)</span></h2>
+                <button type="button" id="tank-close" title="Close (Esc)">&times;</button>
+            </div>
+            <div class="modal-controls">
+                <input type="search" id="tank-search" placeholder="Search tanks (Overlord, Annihilator, Desmos, Factory, Mothership, Arena Closer...)" autocomplete="off">
+                <span style="font-size:12px;color:#94a3b8;font-weight:700;" id="filter-count"></span>
+            </div>
+            <div id="branch-strip" role="tablist"></div>
+            <div id="tank-grid"></div>
+        </div>
+    </div>
+
+    <div id="shape-modal" class="hidden" role="dialog" aria-modal="true" aria-label="Browse and spawn Arras.io shapes" style="position:fixed;inset:0;z-index:41;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(15,20,30,0.55);backdrop-filter:blur(4px);">
+        <div class="modal-panel">
+            <div class="modal-head">
+                <h2>Arras.io Shapes &amp; Deleted Legacy <span style="color:#3de3a6;">(<span id="shape-modal-count">0</span> Shapes)</span></h2>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <button type="button" class="hud-btn" id="spawn-wave-btn" style="background:#059669;border-color:#047857;">Spawn All Around Me!</button>
+                    <button type="button" id="shape-close" style="width:34px;height:34px;border-radius:8px;border:2px solid #475569;background:#334155;color:#fff;font-size:18px;font-weight:800;cursor:pointer;" title="Close (Esc)">&times;</button>
+                </div>
+            </div>
+            <div class="modal-controls">
+                <input type="search" id="shape-search" placeholder="Search shapes (Tetrahedron, Albino, Epilepsy, Tesseract, Rainbow, Crasher, Sentry, Jewel...)" style="flex:1 1 220px;padding:8px 12px;border-radius:8px;border:2px solid #475569;background:#141821;color:#fff;font-size:13px;outline:none;" autocomplete="off">
+                <select id="shape-tier-sel" aria-label="Shape tier" style="padding:7px 10px;border-radius:8px;border:2px solid #475569;background:#141821;color:#ffe869;font-weight:700;font-size:12px;cursor:pointer;"></select>
+                <select id="shape-mut-sel" aria-label="Shape mutation" style="padding:7px 10px;border-radius:8px;border:2px solid #475569;background:#141821;color:#5ce1e6;font-weight:700;font-size:12px;cursor:pointer;"></select>
+                <span style="font-size:12px;color:#94a3b8;font-weight:700;" id="shape-filter-count"></span>
+            </div>
+            <div id="shape-cat-strip" style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin;flex-shrink:0;" role="tablist"></div>
+            <div id="shape-grid" style="flex:1 1 auto;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px;padding:2px 4px 4px 2px;align-content:start;"></div>
+        </div>
+    </div>
+
+    <script src="{{ static_file('js/arras/tanks.js') }}"></script>
+    <script src="{{ static_file('js/arras/shapes.js') }}"></script>
+    <script src="{{ static_file('js/arras/fractals.js') }}"></script>
+    <script src="{{ static_file('js/arras/geometry.js') }}"></script>
+    <script src="{{ static_file('js/arras/engine.js') }}"></script>
+    <script>
+    (() => {
+        const TANKS = window.ARRAS_TANKS;
+        const SHAPES = window.ARRAS_SHAPES;
+        const ENGINE = window.ARRAS_ENGINE;
+
+        const canvas = document.getElementById('game-canvas');
+        const upgradeTrayEl = document.getElementById('upgrade-tray');
+        const currentTankNameEl = document.getElementById('current-tank-name');
+        const scoreValEl = document.getElementById('score-val');
+        const hpValEl = document.getElementById('hp-val');
+        const autofireBtn = document.getElementById('autofire-btn');
+        const autospinBtn = document.getElementById('autospin-btn');
+        const knockbackBtn = document.getElementById('knockback-btn');
+        const damageBtn = document.getElementById('damage-btn');
+        const mobileRepelBtn = document.getElementById('mobile-repel-btn');
+        const modalEl = document.getElementById('tank-modal');
+        const searchEl = document.getElementById('tank-search');
+        const branchStripEl = document.getElementById('branch-strip');
+        const tankGridEl = document.getElementById('tank-grid');
+        const filterCountEl = document.getElementById('filter-count');
+        const shapeModalEl = document.getElementById('shape-modal');
+        const shapeSearchEl = document.getElementById('shape-search');
+        const shapeCatStripEl = document.getElementById('shape-cat-strip');
+        const shapeGridEl = document.getElementById('shape-grid');
+        const shapeFilterCountEl = document.getElementById('shape-filter-count');
+
+        document.getElementById('tank-total').textContent = TANKS.LIST.length;
+        document.getElementById('modal-count').textContent = TANKS.LIST.length;
+        document.getElementById('shape-total').textContent = SHAPES.LIST.length;
+        document.getElementById('shape-modal-count').textContent = SHAPES.LIST.length;
+
+        const branchColor = (id) => {
+            const b = TANKS.BRANCHES.find((x) => x.id === id);
+            return b ? b.color : '#3ca4cb';
+        };
+
+        let activeBranch = 'all';
+        let searchQuery = '';
+        let lastTankId = null;
+
+        const game = ENGINE.createEngine(canvas, (st) => {
+            currentTankNameEl.textContent = st.tank.name;
+            scoreValEl.textContent = ENGINE.formatBigNum(st.score);
+            hpValEl.textContent = st.hp;
+            autofireBtn.classList.toggle('active', st.autoFire);
+            autospinBtn.classList.toggle('active', st.autoSpin);
+            knockbackBtn.classList.toggle('active', st.bulletKnockback);
+            knockbackBtn.textContent = st.bulletKnockback ? 'Knockback: ON [K]' : 'Knockback: OFF [K]';
+            damageBtn.classList.toggle('active', st.playerTakesDamage);
+            damageBtn.textContent = st.playerTakesDamage ? 'Take Damage: ON [I]' : 'Take Damage: OFF [I]';
+            mobileRepelBtn.classList.toggle('visible', !!(st.isTouchDevice && st.isDroneClass));
+            mobileRepelBtn.classList.toggle('active', !!st.touchRepel);
+            if (st.tank.id !== lastTankId) {
+                lastTankId = st.tank.id;
+                renderUpgrades(st.tank);
+                if (!modalEl.classList.contains('hidden')) renderTankGrid();
+            }
+        });
+
+        function renderUpgrades(tankDef) {
+            upgradeTrayEl.replaceChildren();
+            const ups = (tankDef.upgrades || []).map((id) => TANKS.BY_ID.get(id)).filter(Boolean);
+            for (const up of ups) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'upgrade-card';
+                btn.style.background = branchColor(up.branch);
+                const cv = document.createElement('canvas');
+                cv.width = 120;
+                cv.height = 104;
+                ENGINE.drawTankThumbnail(cv, up);
+                const lbl = document.createElement('span');
+                lbl.textContent = up.name;
+                btn.title = up.name;
+                btn.append(cv, lbl);
+                btn.addEventListener('click', () => game.setTank(up.id));
+                upgradeTrayEl.appendChild(btn);
+            }
+        }
+
+        function renderBranches() {
+            branchStripEl.replaceChildren();
+            for (const b of TANKS.BRANCHES) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'branch-chip' + (activeBranch === b.id ? ' active' : '');
+                btn.style.setProperty('--bcol', b.color);
+                const cnt = b.id === 'all'
+                    ? TANKS.LIST.length
+                    : TANKS.LIST.filter((t) => t.branch === b.id).length;
+                btn.textContent = `${b.name} (${cnt})`;
+                btn.addEventListener('click', () => {
+                    activeBranch = b.id;
+                    renderBranches();
+                    renderTankGrid();
+                });
+                branchStripEl.appendChild(btn);
+            }
+        }
+
+        function renderTankGrid() {
+            const q = searchQuery.trim().toLowerCase();
+            const curId = game.getTank().id;
+            const items = TANKS.LIST.filter((t) => {
+                if (activeBranch !== 'all' && t.branch !== activeBranch) return false;
+                if (!q) return true;
+                return t.name.toLowerCase().includes(q)
+                    || t.id.toLowerCase().includes(q)
+                    || t.branch.toLowerCase().includes(q);
+            });
+            filterCountEl.textContent = `${items.length} of ${TANKS.LIST.length}`;
+            tankGridEl.replaceChildren();
+
+            for (const t of items) {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'tank-card' + (t.id === curId ? ' current' : '');
+                const cv = document.createElement('canvas');
+                cv.width = 184;
+                cv.height = 152;
+                ENGINE.drawTankThumbnail(cv, t);
+                const nm = document.createElement('div');
+                nm.className = 't-name';
+                nm.textContent = t.name;
+                const br = document.createElement('div');
+                br.className = 't-branch';
+                br.textContent = t.branch;
+                card.append(cv, nm, br);
+                card.addEventListener('click', () => {
+                    game.setTank(t.id);
+                    closeModal();
+                });
+                tankGridEl.appendChild(card);
+            }
+        }
+
+        function openModal() {
+            shapeModalEl.classList.add('hidden');
+            renderBranches();
+            renderTankGrid();
+            modalEl.classList.remove('hidden');
+            searchEl.focus();
+        }
+        function closeModal() {
+            modalEl.classList.add('hidden');
+        }
+
+        // ---- Shape Browser & Spawner ----
+        let activeShapeCat = 'all';
+        let shapeQuery = '';
+        let activeTier = 'normal';
+        let activeMut = 'none';
+        const tierSelEl = document.getElementById('shape-tier-sel');
+        const mutSelEl = document.getElementById('shape-mut-sel');
+        for (const t of SHAPES.TIERS) {
+            const o = document.createElement('option');
+            o.value = t.id; o.textContent = `Tier: ${t.label}`;
+            tierSelEl.appendChild(o);
+        }
+        for (const m of SHAPES.MUTATIONS) {
+            const o = document.createElement('option');
+            o.value = m.id; o.textContent = `Mutation: ${m.label}`;
+            mutSelEl.appendChild(o);
+        }
+        tierSelEl.addEventListener('change', (e) => { activeTier = e.target.value; renderShapeGrid(); });
+        mutSelEl.addEventListener('change', (e) => { activeMut = e.target.value; renderShapeGrid(); });
+
+        function renderShapeCats() {
+            shapeCatStripEl.replaceChildren();
+            for (const c of SHAPES.CATEGORIES) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'branch-chip' + (activeShapeCat === c.id ? ' active' : '');
+                btn.style.setProperty('--bcol', c.color);
+                const cnt = c.id === 'all'
+                    ? SHAPES.LIST.length
+                    : SHAPES.LIST.filter((s) => s.cat === c.id).length;
+                btn.textContent = `${c.name} (${cnt})`;
+                btn.addEventListener('click', () => {
+                    activeShapeCat = c.id;
+                    renderShapeCats();
+                    renderShapeGrid();
+                });
+                shapeCatStripEl.appendChild(btn);
+            }
+        }
+
+        function renderShapeGrid() {
+            const q = shapeQuery.trim().toLowerCase();
+            const items = SHAPES.LIST.filter((s) => {
+                if (activeShapeCat !== 'all' && s.cat !== activeShapeCat) return false;
+                if (!q) return true;
+                return s.name.toLowerCase().includes(q)
+                    || s.id.toLowerCase().includes(q)
+                    || s.cat.toLowerCase().includes(q);
+            });
+            shapeFilterCountEl.textContent = `${items.length} of ${SHAPES.LIST.length} (click to spawn)`;
+            shapeGridEl.replaceChildren();
+            for (const s of items) {
+                const previewDef = SHAPES.buildVariant(s.id, activeTier, activeMut);
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'tank-card';
+                const cv = document.createElement('canvas');
+                cv.width = 184;
+                cv.height = 152;
+                ENGINE.drawShapeThumbnail(cv, previewDef);
+                const nm = document.createElement('div');
+                nm.className = 't-name';
+                nm.textContent = previewDef.name;
+                if (previewDef.name.length > 60) nm.style.fontSize = '8px';
+                const meta = document.createElement('div');
+                meta.className = 't-branch';
+                const xpTxt = previewDef.scoreLabel || ENGINE.formatBigNum(previewDef.score);
+                meta.textContent = previewDef.rarity
+                    ? `${previewDef.rarity} · ${xpTxt} XP`
+                    : `${s.cat} · ${xpTxt} XP`;
+                if (previewDef.rarityFormula) card.title = `${previewDef.name}\nRarity: ${previewDef.rarityFormula}`;
+                card.append(cv, nm, meta);
+                card.addEventListener('click', () => {
+                    game.spawnShapeById(s.id, true, activeTier, activeMut);
+                    closeShapeModal();
+                });
+                shapeGridEl.appendChild(card);
+            }
+        }
+
+        function openShapeModal() {
+            modalEl.classList.add('hidden');
+            renderShapeCats();
+            renderShapeGrid();
+            shapeModalEl.classList.remove('hidden');
+            shapeSearchEl.focus();
+        }
+        function closeShapeModal() {
+            shapeModalEl.classList.add('hidden');
+        }
+
+        document.getElementById('open-tanks-btn').addEventListener('click', openModal);
+        document.getElementById('tank-close').addEventListener('click', closeModal);
+        document.getElementById('open-shapes-btn').addEventListener('click', openShapeModal);
+        document.getElementById('shape-close').addEventListener('click', closeShapeModal);
+        document.getElementById('spawn-wave-btn').addEventListener('click', () => {
+            game.spawnShapeWave();
+            closeShapeModal();
+        });
+        modalEl.addEventListener('click', (e) => { if (e.target === modalEl) closeModal(); });
+        shapeModalEl.addEventListener('click', (e) => { if (e.target === shapeModalEl) closeShapeModal(); });
+        searchEl.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            renderTankGrid();
+        });
+        shapeSearchEl.addEventListener('input', (e) => {
+            shapeQuery = e.target.value;
+            renderShapeGrid();
+        });
+        autofireBtn.addEventListener('click', () => game.toggleAutoFire());
+        autospinBtn.addEventListener('click', () => game.toggleAutoSpin());
+        knockbackBtn.addEventListener('click', () => game.toggleKnockback());
+        damageBtn.addEventListener('click', () => game.toggleTakeDamage());
+        const startRepel = (e) => { e.preventDefault(); game.setTouchRepel(true); };
+        const endRepel = (e) => { e.preventDefault(); game.setTouchRepel(false); };
+        mobileRepelBtn.addEventListener('touchstart', startRepel, { passive: false });
+        mobileRepelBtn.addEventListener('touchend', endRepel, { passive: false });
+        mobileRepelBtn.addEventListener('touchcancel', endRepel, { passive: false });
+        mobileRepelBtn.addEventListener('pointerdown', startRepel);
+        mobileRepelBtn.addEventListener('pointerup', endRepel);
+        mobileRepelBtn.addEventListener('pointercancel', endRepel);
+
+        window.addEventListener('keydown', (e) => {
+            if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) {
+                if (e.key === 'Escape') { closeModal(); closeShapeModal(); }
+                return;
+            }
+            const k = e.key.toLowerCase();
+            if (k === 't' || k === 'tab') {
+                e.preventDefault();
+                if (modalEl.classList.contains('hidden')) openModal();
+                else closeModal();
+            } else if (k === 'g') {
+                e.preventDefault();
+                if (shapeModalEl.classList.contains('hidden')) openShapeModal();
+                else closeShapeModal();
+            } else if (k === 'escape') {
+                closeModal();
+                closeShapeModal();
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

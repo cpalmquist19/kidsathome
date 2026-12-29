@@ -413,6 +413,10 @@ def matter_eater():
 def math_ball_fighting():
     return render_template('math_ball_fighting.html')
 
+@app.route('/ultimate_infinitly_stupid_arras')
+def ultimate_infinitly_stupid_arras():
+    return render_template('ultimate_infinitly_stupid_arras.html', current_user=current_user)
+
 @app.route('/unieat')
 def unieat():
     return render_template('unieat.html')
