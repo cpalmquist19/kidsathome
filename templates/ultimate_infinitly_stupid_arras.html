@@ -405,7 +405,7 @@
 
         const game = ENGINE.createEngine(canvas, (st) => {
             currentTankNameEl.textContent = st.tank.name;
-            scoreValEl.textContent = ENGINE.formatBigNum(st.score);
+            scoreValEl.textContent = st.scoreText || ENGINE.formatBigNum(st.score);
             hpValEl.textContent = st.hp;
             autofireBtn.classList.toggle('active', st.autoFire);
             autospinBtn.classList.toggle('active', st.autoSpin);

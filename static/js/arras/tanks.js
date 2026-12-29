@@ -182,6 +182,35 @@ window.ARRAS_TANKS = (() => {
             g(1.38, 0.85, 1.45, 0, 0, 0, 0, 'decor'),
           ] },
 
+        { id: 'boltzmann_brain', name: 'The Boltzmann Brain', branch: 'custom', tier: 3, color: '#c084fc', stroke: '#3b0764', bodyScale: 1.15, fov: 1.32,
+          boltzmannBrain: true, maxHp: 1e305, hpLabel: '5.55 Quindecillion',
+          guns: [
+            g(1.72, 0.54, 1.3, 0, 0, 0, 0, 'schrodinger_orb', { reload: 0.72, speed: 560, size: 0.42, dmg: 8.8e20, hp: 1e14, recoil: 0.4, life: 2.6, spread: 0.04, color: '#e879f9' }),
+          ] },
+
+        { id: 'alcubierre_warp', name: 'The Alcubierre Warp', branch: 'custom', tier: 3, color: '#0ea5e9', stroke: '#0c4a6e', bodyScale: 1.16, fov: 1.36,
+          alcubierreWarp: true, maxHp: 1e305, hpLabel: '3.14 Sexdecillion',
+          guns: [
+            g(2.25, 0.34, 0.65, 0, 0, 0, 0, 'decor'),
+            g(1.72, 0.42, 1.35, -0.1, -0.78, 0, 0, 'decor'),
+            g(1.72, 0.42, 1.35, -0.1, 0.78, 0, 0, 'decor'),
+          ] },
+
+        { id: 'klein_gordon', name: 'The Klein-Gordon', branch: 'custom', tier: 3, color: '#22d3ee', stroke: '#701a75', bodyScale: 1.14, fov: 1.28,
+          kleinGordon: true, maxHp: 1e305, hpLabel: '2.71 Septendecillion',
+          guns: [
+            g(1.92, 0.62, 1.25, 0, -0.35, 0, 0, 'parity_bolt', { reload: 0.34, speed: 640, size: 0.34, dmg: 1.9e19, hp: 1e12, recoil: 0.3, life: 2.2, spread: 0, color: '#22d3ee', waveAmp: 1, waveDir: 1 }),
+            g(1.92, 0.62, 1.25, 0, 0.35, 0, 0, 'parity_bolt', { reload: 0.34, speed: 640, size: 0.34, dmg: 1.9e19, hp: 1e12, recoil: 0.3, life: 2.2, spread: 0, color: '#f472b6', waveAmp: 1, waveDir: -1 }),
+            g(1.45, 0.56, 1.4, 0, 0, 180, 0, 'decor'),
+          ] },
+
+        { id: 'hulk_snot', name: 'Hulk Snot', branch: 'custom', tier: 3, color: '#84cc16', stroke: '#1a2e05', bodyScale: 1.24, fov: 1.32,
+          hulkSnot: true, maxHp: 1e305, hpLabel: '7.77 Octodecillion',
+          guns: [
+            g(1.95, 0.72, 1.0, 0, -0.68, 0, 0, 'rad_snot', { reload: 0.44, speed: 600, size: 0.44, dmg: 6.9e20, hp: 1e12, recoil: 1.2, life: 2.2, spread: 0.05, color: '#a3e635' }),
+            g(1.95, 0.72, 1.0, 0, 0.68, 0, 0.5, 'rad_snot', { reload: 0.44, speed: 600, size: 0.44, dmg: 6.9e20, hp: 1e12, recoil: 1.2, life: 2.2, spread: 0.05, color: '#a3e635' }),
+          ] },
+
         // ==================== BASIC ====================
         { id: 'basic', name: 'Basic', branch: 'basic', tier: 0, body: 'circle', fov: 1.0,
           guns: [g(1.85, 0.85)], upgrades: ['twin', 'sniper', 'machine_gun', 'flank_guard', 'director', 'pounder', 'trapper', 'desmos', 'smasher'] },

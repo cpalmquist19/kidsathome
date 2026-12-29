@@ -208,6 +208,12 @@ window.ARRAS_SHAPES = (() => {
         { id: 'cell_120', name: '120-Cell (4D)', cat: 'solid3d', render: 'cell_120', radius: 56, hp: 28500, score: 120000, fill: '#c084fc', stroke: '#2e1065', glow: '#e9d5ff' },
         { id: 'cell_600', name: '600-Cell (4D)', cat: 'solid3d', render: 'cell_600', radius: 58, hp: 44600, score: 600000, fill: '#fbbf24', stroke: '#451a03', glow: '#fde68a' },
         { id: 'rhombicuboctahedron', name: 'Rhombicuboctahedron', cat: 'solid3d', render: 'rhombicuboctahedron', radius: 44, hp: 3820, score: 16400, fill: '#f97316', stroke: '#7c2d12', glow: '#fef3c7' },
+        // ---- Paradox, Extra-Dimensional & Contagious Shapes ----
+        { id: 'penrose_triangle', name: 'The Penrose Triangle', cat: 'solid3d', render: 'penrose_triangle', radius: 56, hp: 16500, score: 125000, fill: '#38bdf8', stroke: '#0c4a6e', glow: '#fde047', penrose: true },
+        { id: 'godelian_paradox', name: 'The Gödelian Paradox', cat: 'solid3d', render: 'godelian_paradox', radius: 52, hp: 28000, score: 250000, fill: '#0f172a', stroke: '#22d3ee', glow: '#f43f5e', godelian: true },
+        { id: 'calabi_yau', name: 'The Calabi-Yau Manifold (6D)', cat: 'solid3d', render: 'calabi_yau', radius: 62, hp: 42000, score: 480000, fill: '#a855f7', stroke: '#3b0764', glow: '#f5d0fe', calabiYau: true },
+        { id: 'strangelet', name: 'The Strangelet', cat: 'deleted', render: 'strangelet', radius: 19, hp: 190, score: 4200, fill: '#d946ef', stroke: '#4a044e', glow: '#e879f9', strangelet: true, chase: true },
+        { id: 'hyperbolic_tiling', name: 'The Hyperbolic Tiling', cat: 'solid3d', render: 'hyperbolic_tiling', radius: 68, hp: 31500, score: 320000, fill: '#2dd4bf', stroke: '#0f172a', glow: '#2dd4bf', hyperbolic: true },
         // ---- 18 Real ODE / Map Strange Attractors ----
         { id: 'attr_lorenz', name: 'Lorenz Attractor', cat: 'attractor', render: 'attr_lorenz', radius: 64, hp: 18400, score: 94200, fill: '#38bdf8', stroke: '#0f172a', glow: '#f472b6' },
         { id: 'attr_rossler', name: 'Rössler Attractor', cat: 'attractor', render: 'attr_rossler', radius: 60, hp: 14700, score: 71300, fill: '#fbbf24', stroke: '#0f172a', glow: '#ef4444' },
@@ -229,6 +235,8 @@ window.ARRAS_SHAPES = (() => {
         { id: 'attr_clifford', name: 'Clifford Attractor', cat: 'attractor', render: 'attr_clifford', radius: 64, hp: 36900, score: 191500, fill: '#34d399', stroke: '#0f172a', glow: '#f472b6' },
         // ---- Bonus Cosmic Merged Attractor Boss ----
         { id: 'all_attractors', name: 'All 18 Quadrillion Infinity Attractors', shortName: 'All Attractors ∞', cat: 'attractor', render: 'all_attractors', radius: 165, hp: 1.8e48, hpLabel: '1.8 quindecillion', score: 9.99e39, scoreLabel: '9.99 duodecillion', rarity: '1/18qa∞', rarityFormula: 'Superposition of every chaotic attractor in phase space (joke tier)', fill: '#a855f7', stroke: '#ffffff', glow: '#22d3ee', auraHalo: true, alwaysShowHp: true, knockbackResist: 0 },
+        { id: 'ouanth_cuararan', name: "'Ouanth Cuararan", cat: 'boss', render: 'ouanth_cuararan', radius: 220, hp: 1e305, hpLabel: '9.42 Orillion', score: 1e305, scoreDaeillion: 44.867231, scoreLabel: '44.867231 Daeillion', rarity: '1/366.87 Yauillion', rarityFormula: "1 in 366.87 Yauillion (1 yauillion = 1 sextillion × Bowers' last -illion; 1 orillion = 1 million×; 1 daeillion = 1 quadrillion×) — blue fractal that glitches into extra dimensions!", fill: '#0284c7', stroke: '#e0f2fe', glow: '#38bdf8', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0 },
+        { id: 'mirror_cathedral', name: 'Mirror-Dimension Cathedral', cat: 'boss', render: 'mirror_cathedral', radius: 195, hp: 7.77e54, hpLabel: '7.77 septendecillion', score: 5.55e42, scoreLabel: '5.55 tredecillion', rarity: '1/7^7^7^55', rarityFormula: 'Spiral Gothic cathedral folding through the Mirror Dimension; cycles 7 colors every 5.5s', fill: '#e879f9', stroke: '#ffffff', glow: '#fbbf24', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0 },
         { id: 'sierpinski', name: 'Sierpinski Fractal', cat: 'fractal', render: 'sierpinski', radius: 195, hp: 4.21e44, hpLabel: '421 tredecillion', score: 9.81e34, scoreLabel: '98.1 decillion', rarity: '1/10^10^42', rarityFormula: '1/3^3^3^3 (pure stupid triangle recursion)', fill: '#fb7185', stroke: '#9f1239', alwaysShowHp: true, knockbackResist: 0, weight: 0.04 },
         { id: 'mandelbrot_fractal', name: 'Mandelbrot Fractal', rarity: '1/10^10^10^10^2466', rarityFormula: '1/8^4^8^4^8^4 = 1/8^(4^(8^(4^4096))) ≈ 1/10^(10^(10^(10^2,465.99)))', cat: 'fractal', render: 'mandelbrot', radius: 260, hp: 1.112e38, hpLabel: '111.2 undecillion', score: 8.842e28, scoreLabel: '88.42 octillion', fill: '#312e81', stroke: '#38bdf8', glow: '#a855f7', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.04 },
         { id: 'julia_fractal', name: 'Julia Set Fractal', cat: 'fractal', render: 'fractal_img', fractalId: 'julia', radius: 235, hp: 6.94e53, hpLabel: '694 sexdecillion', score: 4.20e39, scoreLabel: '4.20 duodecillion', rarity: '1/10^10^10^99', rarityFormula: '1/(7^7^7^7) — beyond googolplex by a mile!', glow: '#818cf8', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
@@ -243,7 +251,7 @@ window.ARRAS_SHAPES = (() => {
         { id: 'koch_snowflake', name: 'Koch Snowflake', cat: 'fractal', render: 'fractal_img', fractalId: 'koch_snowflake', radius: 235, hp: 6.66e39, hpLabel: '6.66 duodecillion', score: 7.77e30, scoreLabel: '7.77 nonillion', rarity: '1/10^10^10^12', rarityFormula: 'Infinite perimeter, finite area, absurd HP!', glow: '#38bdf8', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
         { id: 'sierpinski_carpet', name: 'Sierpinski Carpet', cat: 'fractal', render: 'fractal_img', fractalId: 'sierpinski_carpet', radius: 225, hp: 8.18e51, hpLabel: '818 quindecillion', score: 6.46e40, scoreLabel: '64.6 duodecillion', rarity: '1/8^8^8^8^8', rarityFormula: '1/(8^8^8^8^8) — 8 holes forever!', glow: '#facc15', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
         { id: 'apollonian_gasket', name: 'Apollonian Gasket', cat: 'fractal', render: 'fractal_img', fractalId: 'apollonian', radius: 235, hp: 3.60e69, hpLabel: '3.60 duovigintillion', score: 3.60e51, scoreLabel: '3.60 sexdecillion', rarity: '1/10^10^10^3600', rarityFormula: '1/(∞ circles tangent forever)', glow: '#38bdf8', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
-        { id: 'menger_sponge', name: 'Menger Sponge', cat: 'fractal', render: 'fractal_img', fractalId: 'menger_sponge', radius: 235, hp: 2.02e90, hpLabel: '2.02 novemvigintillion', score: 2.02e69, scoreLabel: '2.02 duovigintillion', rarity: '1/20↑↑20', rarityFormula: '1/20^(20^(20^(...))) — 20 sub-cubes per level!', glow: '#fbbf24', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
+        { id: 'menger_sponge', name: 'Menger Sponge', cat: 'fractal', render: 'fractal_img', fractalId: 'menger_sponge', radius: 235, hp: 2.02e90, hpLabel: '2.02 novemvigintillion', score: 2.02e69, scoreLabel: '2.02 duovigintillion', rarity: '1/20↑↑20', rarityFormula: '1/20^(20^(20^(...))) — shatters recursively into 8 smaller Menger Sponges!', glow: '#fbbf24', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, mengerSplit: true, weight: 0.03 },
         { id: 'pythagoras_tree', name: 'Pythagoras Tree', cat: 'fractal', render: 'fractal_img', fractalId: 'pythagoras_tree', radius: 245, hp: 1.41e45, hpLabel: '1.41 quattuordecillion', score: 3.14e35, scoreLabel: '314 decillion', rarity: '1/10^10^10^1414', rarityFormula: '1/((√2)^(√2)^...)^999999', glow: '#fb923c', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
         { id: 'vicsek_fractal', name: 'Vicsek Cross Fractal', cat: 'fractal', render: 'fractal_img', fractalId: 'vicsek', radius: 220, hp: 5.05e57, hpLabel: '5.05 octodecillion', score: 5.05e43, scoreLabel: '50.5 tredecillion', rarity: '1/5^5^5^5^5^5', rarityFormula: '1/5↑↑6 — pure cross-grid infinity!', glow: '#38bdf8', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
         { id: 'levy_c_curve', name: 'Lévy C Curve', cat: 'fractal', render: 'fractal_img', fractalId: 'levy_c', radius: 230, hp: 7.37e54, hpLabel: '737 sexdecillion', score: 4.54e39, scoreLabel: '4.54 duodecillion', rarity: '1/10^10^10^9999', rarityFormula: '1/10^(10^(10^9,999)) — lacework madness!', glow: '#a855f7', auraHalo: true, alwaysShowHp: true, knockbackResist: 0, weight: 0.03 },
@@ -470,6 +478,11 @@ window.ARRAS_SHAPES = (() => {
         cell_120: [24000000000000, '4D Regular 120-Cell (~1/24t)'],
         cell_600: [120000000000000, '4D Regular 600-Cell (~1/120t)'],
         rhombicuboctahedron: [90000000000, 'Archimedean solid (~1/90b)'],
+        penrose_triangle: [420000000000, 'Impossible Penrose Triangle (~1/420b)'],
+        godelian_paradox: [1800000000000, 'Self-referential observer glitch (~1/1.8t)'],
+        calabi_yau: [6500000000000, '6D Calabi-Yau manifold (~1/6.5t)'],
+        strangelet: [85000, 'Contagious strange quark matter (~1/85k)'],
+        hyperbolic_tiling: [920000000000, 'Poincaré Escher hyperbolic disk (~1/920b)'],
         // 18 Strange Attractors
         attr_lorenz: [5000000000000, 'Chaos theory Lorenz attractor (~1/5t)'],
         attr_rossler: [4200000000000, 'Rössler strange attractor (~1/4.2t)'],
@@ -584,6 +597,7 @@ window.ARRAS_SHAPES = (() => {
         if (!isFinite(num)) return Infinity;          // e.g. 1/3.75e1016 overflows doubles -> weight 0
         const suf = (m[2] || '').toLowerCase();
         if (suf && SUFFIX_MULT[suf]) return num * SUFFIX_MULT[suf];
+        if (suf) return Infinity;                     // unknown googology -illion suffix (e.g. Yauillion) -> weight 0
         return num;
     }
 

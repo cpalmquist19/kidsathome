@@ -575,6 +575,409 @@ window.ARRAS_GEOMETRY = (() => {
             return true;
         }
 
+        if (kind === 'penrose_triangle') {
+            // Iconic impossible three-beam Penrose Triangle with 3 distinct optical-illusion faces
+            const s = r * 1.18;
+            const c = hitFlash > 0 ? ['#fff', '#fff', '#fff'] : ['#38bdf8', '#0284c7', '#e0f2fe'];
+            const w = s * 0.24;
+            const drawBeam = (col, pts) => {
+                ctx.beginPath();
+                ctx.moveTo(pts[0][0], pts[0][1]);
+                for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+                ctx.closePath();
+                ctx.fillStyle = col;
+                ctx.fill(); ctx.stroke();
+            };
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = Math.max(1.8, sw * 0.65);
+            // Outer equilateral triangle vertices (rotated nicely)
+            const v = [
+                [0, -s],
+                [s * 0.866, s * 0.5],
+                [-s * 0.866, s * 0.5],
+            ];
+            for (let i = 0; i < 3; i++) {
+                const a = v[i], b = v[(i + 1) % 3], d = v[(i + 2) % 3];
+                const toC = (p, f) => [p[0] * f, p[1] * f];
+                drawBeam(c[i], [
+                    a,
+                    b,
+                    [b[0] * 0.72 + d[0] * 0.28, b[1] * 0.72 + d[1] * 0.28],
+                    toC(a, 0.36),
+                    toC(b, 0.36),
+                    [a[0] * 0.78 + d[0] * 0.22, a[1] * 0.78 + d[1] * 0.22],
+                ]);
+            }
+            // Highlight solid face indicator dot (rotates in world angle)
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(0, -s * 0.68, Math.max(3, w * 0.25), 0, TAU); ctx.fill();
+            return true;
+        }
+
+        if (kind === 'godelian_paradox') {
+            // Flickering self-referential glitch shape morphing between circle, square & star
+            const ph = Math.floor(t * 7.5) % 3;
+            ctx.fillStyle = hitFlash > 0 ? '#fff' : '#0f172a';
+            ctx.strokeStyle = hitFlash > 0 ? '#fff' : (ph === 0 ? '#22d3ee' : (ph === 1 ? '#f43f5e' : '#facc15'));
+            ctx.lineWidth = Math.max(2.5, sw * 0.9);
+            ctx.beginPath();
+            if (ph === 0) {
+                ctx.arc(0, 0, r * 0.94, 0, TAU);
+            } else if (ph === 1) {
+                ctx.rect(-r * 0.84, -r * 0.84, r * 1.68, r * 1.68);
+            } else {
+                for (let i = 0; i < 10; i++) {
+                    const a = (i * TAU) / 10 - Math.PI / 2;
+                    const rr = i % 2 === 0 ? r * 1.06 : r * 0.5;
+                    if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                }
+                ctx.closePath();
+            }
+            ctx.fill(); ctx.stroke();
+            // Static glitch scanbars inside
+            ctx.fillStyle = hitFlash > 0 ? '#fff' : (ph === 1 ? 'rgba(34,211,238,0.65)' : 'rgba(244,63,94,0.65)');
+            for (let k = 0; k < 5; k++) {
+                const yy = -r * 0.6 + k * r * 0.3;
+                const ww = r * (0.45 + 0.38 * Math.abs(Math.sin(t * 17 + k * 3.1)));
+                ctx.fillRect(-ww * 0.5, yy, ww, Math.max(2.5, r * 0.08));
+            }
+            // Eye symbol indicating observer effect
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.ellipse(0, 0, r * 0.34, r * 0.19, 0, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.1, 0, TAU); ctx.fill();
+            return true;
+        }
+
+        if (kind === 'calabi_yau') {
+            // 6D curled-up origami manifold: layered petals folding into a glowing center
+            const layers = 4;
+            for (let L = layers; L >= 1; L--) {
+                const f = L / layers;
+                const n = 6 + (L % 2) * 2;
+                ctx.save();
+                ctx.rotate(t * (0.28 + L * 0.12) * (L % 2 === 0 ? 1 : -1));
+                ctx.fillStyle = hitFlash > 0 ? '#fff' : `hsla(${(265 + L * 28) % 360}, 86%, ${48 + (layers - L) * 9}%, 0.78)`;
+                ctx.strokeStyle = hitFlash > 0 ? '#fff' : '#f5d0fe';
+                ctx.lineWidth = Math.max(1.2, sw * 0.45);
+                ctx.beginPath();
+                for (let i = 0; i <= n * 8; i++) {
+                    const a = (i / (n * 8)) * TAU;
+                    const rr = r * f * (0.72 + 0.32 * Math.cos(n * a));
+                    if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.14, 0, TAU); ctx.fill();
+            return true;
+        }
+
+        if (kind === 'strangelet') {
+            // Tiny erratic vibrating triangle glowing with neon-magenta unstable core
+            const jx = Math.sin(t * 48) * r * 0.08;
+            const jy = Math.cos(t * 53) * r * 0.08;
+            ctx.save();
+            ctx.translate(jx, jy);
+            const g = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.45);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.45, '#e879f9');
+            g.addColorStop(1, 'rgba(217, 70, 239, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.45, 0, TAU); ctx.fill();
+            ctx.beginPath();
+            for (let i = 0; i < 3; i++) {
+                const a = (i * TAU) / 3 - Math.PI / 2;
+                if (i === 0) ctx.moveTo(Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08);
+                else ctx.lineTo(Math.cos(a) * r * 1.08, Math.sin(a) * r * 1.08);
+            }
+            ctx.closePath();
+            ctx.fillStyle = hitFlash > 0 ? '#fff' : '#d946ef';
+            ctx.strokeStyle = hitFlash > 0 ? '#fff' : '#4a044e';
+            ctx.lineWidth = Math.max(2.2, sw * 0.8);
+            ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.25, 0, TAU); ctx.fill();
+            ctx.restore();
+            return true;
+        }
+
+        if (kind === 'hyperbolic_tiling') {
+            // Poincaré disk hyperbolic Escher tiling with shrinking rings of triangles toward the rim
+            ctx.save();
+            ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU);
+            ctx.fillStyle = hitFlash > 0 ? '#fff' : '#0f172a'; ctx.fill();
+            ctx.strokeStyle = hitFlash > 0 ? '#fff' : '#2dd4bf';
+            ctx.lineWidth = Math.max(2.5, sw * 0.8);
+            ctx.stroke();
+            ctx.clip();
+            const rings = [0.28, 0.54, 0.76, 0.91];
+            const counts = [6, 12, 20, 28];
+            const cols = ['#2dd4bf', '#38bdf8', '#818cf8', '#f472b6'];
+            let prev = 0.08;
+            for (let ri = 0; ri < rings.length; ri++) {
+                const rr = r * rings[ri];
+                const n = counts[ri];
+                ctx.fillStyle = hitFlash > 0 ? '#fff' : cols[ri];
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = Math.max(0.8, 1.8 - ri * 0.3);
+                for (let i = 0; i < n; i++) {
+                    const a0 = (i / n) * TAU + ri * 0.14;
+                    const a1 = ((i + 1) / n) * TAU + ri * 0.14;
+                    const am = (a0 + a1) * 0.5;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a0) * prev, Math.sin(a0) * prev);
+                    ctx.lineTo(Math.cos(a1) * prev, Math.sin(a1) * prev);
+                    ctx.lineTo(Math.cos(am) * rr, Math.sin(am) * rr);
+                    ctx.closePath();
+                    ctx.globalAlpha = (i % 2 === 0) ? 0.92 : 0.42;
+                    ctx.fill(); ctx.stroke();
+                }
+                prev = rr;
+            }
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#fef08a';
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.12, 0, TAU); ctx.fill();
+            ctx.restore();
+            return true;
+        }
+
+        if (kind === 'mirror_cathedral') {
+            // Mirror-Dimension Spiral Cathedral (Doctor Strange vs Spider-Man):
+            // 12 recursive spiraling Gothic arch tiers cycling smoothly through 7 colors every 5.5s
+            const PAL7 = [
+                [251, 191, 36],  // Astral Gold
+                [244, 63, 94],   // Crimson Ruby
+                [232, 121, 249], // Mystic Magenta
+                [139, 92, 246],  // Deep Violet
+                [56, 189, 248],  // Sapphire Blue
+                [52, 211, 153],  // Emerald Jade
+                [251, 146, 60],  // Amber Copper
+            ];
+            const colorAt = (u) => {
+                const pos = (((u % 1) + 1) % 1) * 7;
+                const i0 = Math.floor(pos) % 7;
+                const i1 = (i0 + 1) % 7;
+                const f = pos - Math.floor(pos);
+                const c0 = PAL7[i0], c1 = PAL7[i1];
+                const rr = Math.round(c0[0] + (c1[0] - c0[0]) * f);
+                const gg = Math.round(c0[1] + (c1[1] - c0[1]) * f);
+                const bb = Math.round(c0[2] + (c1[2] - c0[2]) * f);
+                return [rr, gg, bb];
+            };
+            const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+            const basePhase = (t % 5.5) / 5.5;
+            const mainC = hitFlash > 0 ? [255, 255, 255] : colorAt(basePhase);
+
+            ctx.save();
+            // Deep astral portal backdrop + smooth color halo
+            const bg = ctx.createRadialGradient(0, 0, r * 0.05, 0, 0, r * 1.12);
+            bg.addColorStop(0, rgb(colorAt(basePhase + 0.5), 0.92));
+            bg.addColorStop(0.28, 'rgba(15, 10, 36, 0.94)');
+            bg.addColorStop(0.84, 'rgba(9, 6, 24, 0.9)');
+            bg.addColorStop(1, rgb(mainC, 0));
+            ctx.fillStyle = bg;
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.12, 0, TAU); ctx.fill();
+
+            ctx.save();
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.98, 0, TAU); ctx.clip();
+
+            // 12 recursive spiraling Gothic cathedral tiers (outer -> inner vanishing point)
+            const tiers = 12;
+            for (let k = 0; k < tiers; k++) {
+                const kf = k / (tiers - 1);
+                const sc = Math.pow(0.82, k);
+                const rr = r * 1.02 * sc;
+                const ang = k * 0.28 + t * 0.22;
+                const col = hitFlash > 0 ? [255, 255, 255] : colorAt(basePhase + k * 0.085);
+                const col2 = hitFlash > 0 ? [255, 255, 255] : colorAt(basePhase + k * 0.085 + 0.14);
+
+                ctx.save();
+                ctx.rotate(ang);
+                ctx.strokeStyle = rgb(col, 0.9);
+                ctx.fillStyle = rgb(col2, 0.14 + 0.06 * kf);
+                ctx.lineWidth = Math.max(1.1, r * 0.022 * sc + 0.7);
+
+                // 6 pointed Gothic cathedral arches & spires around each spiraling ring
+                const arches = 6;
+                ctx.beginPath();
+                for (let i = 0; i < arches; i++) {
+                    const a0 = (i / arches) * TAU;
+                    const a1 = ((i + 1) / arches) * TAU;
+                    const am = (a0 + a1) * 0.5;
+                    const p0x = Math.cos(a0) * rr * 0.86, p0y = Math.sin(a0) * rr * 0.86;
+                    const p1x = Math.cos(a1) * rr * 0.86, p1y = Math.sin(a1) * rr * 0.86;
+                    const apx = Math.cos(am) * rr * 1.06, apy = Math.sin(am) * rr * 1.06;
+                    const c0x = Math.cos(a0 + 0.22) * rr * 0.98, c0y = Math.sin(a0 + 0.22) * rr * 0.98;
+                    const c1x = Math.cos(a1 - 0.22) * rr * 0.98, c1y = Math.sin(a1 - 0.22) * rr * 0.98;
+                    if (i === 0) ctx.moveTo(p0x, p0y);
+                    ctx.quadraticCurveTo(c0x, c0y, apx, apy);
+                    ctx.quadraticCurveTo(c1x, c1y, p1x, p1y);
+                }
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+
+                // Flying buttress ribs & Gothic tracery mullions converging inward
+                ctx.strokeStyle = rgb(col2, 0.72);
+                ctx.lineWidth = Math.max(0.8, r * 0.011 * sc + 0.5);
+                ctx.beginPath();
+                for (let i = 0; i < arches; i++) {
+                    const a = (i / arches) * TAU;
+                    ctx.moveTo(Math.cos(a) * rr * 0.86, Math.sin(a) * rr * 0.86);
+                    ctx.lineTo(Math.cos(a + 0.28) * rr * 0.82 * 0.86, Math.sin(a + 0.28) * rr * 0.82 * 0.86);
+                    // Cathedral window lancet bar
+                    const am = ((i + 0.5) / arches) * TAU;
+                    ctx.moveTo(Math.cos(am) * rr * 0.68, Math.sin(am) * rr * 0.68);
+                    ctx.lineTo(Math.cos(am) * rr * 1.04, Math.sin(am) * rr * 1.04);
+                }
+                ctx.stroke();
+
+                // Inner ring sill
+                ctx.strokeStyle = rgb(col, 0.58);
+                ctx.beginPath(); ctx.arc(0, 0, rr * 0.76, 0, TAU); ctx.stroke();
+                ctx.restore();
+            }
+
+            // Counter-rotating stained-glass rose window at the vanishing center
+            ctx.save();
+            ctx.rotate(-t * 0.45);
+            const roseR = r * 0.2;
+            for (let p = 0; p < 7; p++) {
+                const a = (p / 7) * TAU;
+                const pc = hitFlash > 0 ? [255, 255, 255] : colorAt(basePhase + p / 7);
+                ctx.fillStyle = rgb(pc, 0.82);
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, roseR, a, a + TAU / 7);
+                ctx.closePath(); ctx.fill();
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(0, 0, roseR * 0.28, 0, TAU); ctx.fill();
+            ctx.restore();
+
+            ctx.restore(); // end clip
+
+            // Crisp outer mystic ring pulsing smoothly across the 7-color cycle
+            ctx.strokeStyle = rgb(mainC, 0.96);
+            ctx.lineWidth = Math.max(2.6, r * 0.03);
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.98, 0, TAU); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+            ctx.lineWidth = Math.max(1.2, r * 0.01);
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.93, 0, TAU); ctx.stroke();
+            ctx.restore();
+            return true;
+        }
+
+        if (kind === 'ouanth_cuararan') {
+            // 'Ouanth Cuararan: colossal electric-blue recursive fractal that periodically glitches into extra dimensions
+            const pulse = 1 + Math.sin(t * 2.4) * 0.04;
+            const glitchPhase = Math.sin(t * 2.15) * Math.sin(t * 7.3);
+            const glitching = glitchPhase > 0.56;
+            const gAmt = glitching ? (glitchPhase - 0.56) * 2.3 : 0;
+
+            ctx.save();
+            // Deep sapphire outer void aura
+            const bg = ctx.createRadialGradient(0, 0, r * 0.1, 0, 0, r * 1.18 * pulse);
+            bg.addColorStop(0, hitFlash > 0 ? '#ffffff' : 'rgba(56, 189, 248, 0.92)');
+            bg.addColorStop(0.38, hitFlash > 0 ? '#ffffff' : 'rgba(29, 78, 216, 0.88)');
+            bg.addColorStop(0.75, hitFlash > 0 ? '#ffffff' : 'rgba(15, 23, 66, 0.72)');
+            bg.addColorStop(1, 'rgba(2, 6, 23, 0)');
+            ctx.fillStyle = bg;
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.18 * pulse, 0, TAU); ctx.fill();
+
+            // Helper: draw one layered recursive blue fractal snowflake/starburst
+            const drawFracLayer = (scale, rotAng, alpha, colA, colB) => {
+                ctx.save();
+                ctx.rotate(rotAng);
+                ctx.globalAlpha = alpha;
+                const arms = 8;
+                ctx.strokeStyle = colA;
+                ctx.fillStyle = colB;
+                ctx.lineWidth = Math.max(1.4, r * 0.016);
+                ctx.beginPath();
+                for (let i = 0; i <= arms * 8; i++) {
+                    const a = (i / (arms * 8)) * TAU;
+                    const f1 = Math.abs(Math.cos(arms * a * 0.5));
+                    const f2 = Math.abs(Math.sin(arms * a * 1.5));
+                    const rr = r * scale * (0.48 + 0.42 * f1 + 0.16 * f2);
+                    const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+                    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath();
+                ctx.fill(); ctx.stroke();
+
+                // Secondary crystalline sub-spokes
+                ctx.beginPath();
+                for (let i = 0; i < arms; i++) {
+                    const a = (i / arms) * TAU;
+                    const x1 = Math.cos(a) * r * scale * 0.25, y1 = Math.sin(a) * r * scale * 0.25;
+                    const x2 = Math.cos(a) * r * scale * 0.96, y2 = Math.sin(a) * r * scale * 0.96;
+                    ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+                    const mx = Math.cos(a) * r * scale * 0.62, my = Math.sin(a) * r * scale * 0.62;
+                    ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(a + 0.65) * r * scale * 0.28, my + Math.sin(a + 0.65) * r * scale * 0.28);
+                    ctx.moveTo(mx, my); ctx.lineTo(mx + Math.cos(a - 0.65) * r * scale * 0.28, my + Math.sin(a - 0.65) * r * scale * 0.28);
+                }
+                ctx.strokeStyle = colA;
+                ctx.lineWidth = Math.max(1.2, r * 0.012);
+                ctx.stroke();
+                ctx.restore();
+            };
+
+            // 3 nested counter-rotating recursive blue fractal tiers
+            drawFracLayer(0.95, t * 0.18, 0.9, '#7dd3fc', 'rgba(30, 64, 175, 0.72)');
+            drawFracLayer(0.68, -t * 0.34, 0.88, '#38bdf8', 'rgba(2, 132, 199, 0.65)');
+            drawFracLayer(0.42, t * 0.56, 0.94, '#e0f2fe', 'rgba(56, 189, 248, 0.75)');
+
+            // Extra-dimensional glitch effect: chromatic offset ghosts + 4D/5D hypercube echo wireframe + scan tears!
+            if (glitching) {
+                ctx.save();
+                ctx.translate(gAmt * r * 0.14 * Math.sin(t * 61), -gAmt * r * 0.08 * Math.cos(t * 47));
+                drawFracLayer(0.98, t * 0.18 + 0.22, 0.42, '#e879f9', 'rgba(129, 140, 248, 0.25)');
+                ctx.restore();
+                ctx.save();
+                ctx.translate(-gAmt * r * 0.14 * Math.cos(t * 53), gAmt * r * 0.08 * Math.sin(t * 41));
+                drawFracLayer(0.92, -t * 0.28 - 0.18, 0.42, '#22d3ee', 'rgba(14, 165, 233, 0.25)');
+                ctx.restore();
+                // Projected extra-dimensional hypercube wireframe flashing out of phase
+                ctx.save();
+                ctx.rotate(t * 1.4);
+                ctx.strokeStyle = 'rgba(224, 242, 254, 0.85)';
+                ctx.lineWidth = Math.max(1.5, r * 0.015);
+                const hs1 = r * 0.56, hs2 = r * 0.88;
+                ctx.strokeRect(-hs1, -hs1, hs1 * 2, hs1 * 2);
+                ctx.strokeRect(-hs2, -hs2, hs2 * 2, hs2 * 2);
+                ctx.beginPath();
+                for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+                    ctx.moveTo(sx * hs1, sy * hs1); ctx.lineTo(sx * hs2, sy * hs2);
+                }
+                ctx.stroke();
+                ctx.restore();
+                // Horizontal scan-slice glitch tears
+                ctx.fillStyle = 'rgba(186, 230, 253, 0.72)';
+                for (let s = 0; s < 4; s++) {
+                    const yy = -r * 0.72 + s * r * 0.48 + Math.sin(t * 97 + s * 5) * r * 0.08;
+                    const ww = r * (0.85 + 0.5 * Math.abs(Math.sin(t * 39 + s * 2)));
+                    ctx.fillRect(-ww * 0.5, yy, ww, Math.max(2.5, r * 0.025));
+                }
+            }
+
+            // Blazing icy-white inner core + crisp blue containment rings
+            const core = ctx.createRadialGradient(0, 0, 1, 0, 0, r * 0.22);
+            core.addColorStop(0, '#ffffff');
+            core.addColorStop(0.55, '#7dd3fc');
+            core.addColorStop(1, 'rgba(56, 189, 248, 0)');
+            ctx.fillStyle = core;
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.22, 0, TAU); ctx.fill();
+            ctx.strokeStyle = hitFlash > 0 ? '#ffffff' : (glitching ? '#e879f9' : '#38bdf8');
+            ctx.lineWidth = Math.max(2.2, r * 0.024);
+            ctx.beginPath(); ctx.arc(0, 0, r * 0.98, 0, TAU); ctx.stroke();
+            ctx.restore();
+            return true;
+        }
+
         if (kind === 'rhombicuboctahedron') {
             ctx.beginPath();
             for (let i = 0; i < 8; i++) {

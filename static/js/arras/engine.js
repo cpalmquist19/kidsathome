@@ -1197,6 +1197,7 @@ window.ARRAS_ENGINE = (() => {
             bodySpin: 0,
             alpha: 1,
             score: 0,
+            scoreDaeillion: 0,
             hp: 100,
             maxHp: 100,
             hitFlash: 0,
@@ -1222,6 +1223,14 @@ window.ARRAS_ENGINE = (() => {
             stringTargetId: null,
             stringTimer: 0,
             stringMaxDist: 0,
+            pierceTimer: 0,
+            boltzTimer: 8.0,
+            boltzFluctTimer: 0,
+            boltzFluctMode: 0,
+            warpTension: 0,
+            warpPrevSpeed: 0,
+            kleinFlipCd: 0,
+            snotBlobCd: 0,
             gunTimers: [],
             gunRecoils: [],
             turretAngles: [],
@@ -1231,6 +1240,7 @@ window.ARRAS_ENGINE = (() => {
         let projectiles = []; // bullets, traps, drones, sunchips, swarm, minions, missiles, boomerangs, pillboxes, heal, neutron_star, black_hole
         let effects = [];     // short-lived kilonova merger rings
         let vacuumZones = []; // False Vacuum expanding True Vacuum zones
+        let snotSplats = [];  // Hulk Snot radioactive goo splats & droplets
         let shapes = [];      // classic yellow squares, red triangles, blue pentagons
         let nextId = 1;
         let currentPairId = 0;
@@ -1276,7 +1286,15 @@ window.ARRAS_ENGINE = (() => {
             player.stringTargetId = null;
             player.stringTimer = 0;
             player.stringMaxDist = 0;
+            player.boltzTimer = 8.0;
+            player.boltzFluctTimer = 0;
+            player.boltzFluctMode = 0;
+            player.warpTension = 0;
+            player.warpPrevSpeed = 0;
+            player.kleinFlipCd = 0;
+            player.snotBlobCd = 0;
             vacuumZones = [];
+            snotSplats = [];
             // Clear owned drones/minions on tank switch so counts match cleanly
             projectiles = projectiles.filter((p) => !['drone', 'sunchip', 'swarm', 'minion', 'pillbox'].includes(p.type));
             if (onStateChange) onStateChange(getHudState());
@@ -1297,6 +1315,9 @@ window.ARRAS_ENGINE = (() => {
                 maxHp: player.maxHp === Infinity ? '∞' : (player.hpLabel || formatBigNum(player.maxHp)),
                 hpText: player.maxHp === Infinity ? '∞' : (player.hpLabel || formatBigNum(player.maxHp)),
                 score: Math.floor(player.score),
+                scoreText: player.scoreDaeillion > 0
+                    ? `${player.scoreDaeillion.toFixed(6).replace(/\.?0+$/, '')} Daeillion`
+                    : formatBigNum(Math.floor(player.score)),
                 entityCount: projectiles.length,
             };
         }
@@ -1382,9 +1403,43 @@ window.ARRAS_ENGINE = (() => {
         function killShapeAt(idx) {
             const s = shapes[idx];
             if (!s) return;
-            player.score += s.score;
+            if (s.def && s.def.scoreDaeillion) {
+                player.scoreDaeillion += s.def.scoreDaeillion;
+            } else {
+                player.score += s.score;
+            }
             if (tankDef.dysonSwarm && player.dysonCount < 18) {
                 player.dysonCount += 1;
+            }
+            // Penrose Triangle drop: 10 seconds of wall/intangible-piercing bullets!
+            if (s.def && s.def.penrose) {
+                player.pierceTimer = 10.0;
+                effects.push({ x: s.x, y: s.y, rMax: s.radius * 3.0, age: 0, life: 0.45, color: '#fde047' });
+            }
+            // Hyperbolic Tiling drop: pull nearby shapes briefly toward player like XP magnet collapse!
+            if (s.def && s.def.hyperbolic) {
+                for (const o of shapes) {
+                    if (o === s) continue;
+                    const dx = player.x - o.x, dy = player.y - o.y;
+                    const d = Math.hypot(dx, dy);
+                    if (d > 10 && d < 360) { o.vx += (dx / d) * 180; o.vy += (dy / d) * 180; }
+                }
+            }
+            // Menger Sponge recursive split: shatters into 8 smaller Menger Sponges (up to gen 2)!
+            if (s.def && s.def.mengerSplit && (s.mengerGen || 0) < 2 && shapes.length < 180) {
+                const nextGen = (s.mengerGen || 0) + 1;
+                const childR = Math.max(38, Math.round(s.radius * 0.48));
+                for (let k = 0; k < 8; k++) {
+                    const a = (k * TAU) / 8;
+                    const child = makeShapeInstance(s.def, s.x + Math.cos(a) * (s.radius * 0.65), s.y + Math.sin(a) * (s.radius * 0.65));
+                    child.radius = childR;
+                    child.hp = Math.max(1e6, s.maxHp * 0.25);
+                    child.maxHp = child.hp;
+                    child.mengerGen = nextGen;
+                    child.vx = Math.cos(a) * 140;
+                    child.vy = Math.sin(a) * 140;
+                    shapes.push(child);
+                }
             }
             shapes.splice(idx, 1);
             // Splitter polygon splits into 3 smaller triangles!
@@ -1645,6 +1700,111 @@ window.ARRAS_ENGINE = (() => {
             const isDroneClass = (tankDef.guns || []).some((gn) => ['drone', 'sunchip', 'swarm', 'minion'].includes(gn.type));
 
             const guns = tankDef.guns || [];
+            player.pierceTimer = Math.max(0, player.pierceTimer - dt);
+            player.kleinFlipCd = Math.max(0, player.kleinFlipCd - dt);
+            player.snotBlobCd = Math.max(0, player.snotBlobCd - dt);
+
+            // Hulk Snot Right-Click / Shift: shoot a BIG blob of radioactive snot at LIGHT SPEED!
+            if (tankDef.hulkSnot && repelling && player.snotBlobCd <= 0) {
+                player.snotBlobCd = 1.2;
+                const dX = Math.cos(player.angle), dY = Math.sin(player.angle);
+                projectiles.push({
+                    id: nextId++, type: 'mega_snot',
+                    x: player.x + dX * (bodyR * 1.9), y: player.y + dY * (bodyR * 1.9),
+                    vx: dX * 1680, vy: dY * 1680, angle: player.angle,
+                    radius: bodyR * 1.05, dmg: 8.8e23, hp: 1e14, maxHp: 1e14,
+                    life: 1.4, age: 0, color: '#a3e635', stroke: '#1a2e05',
+                });
+                player.gunRecoils[0] = 1;
+                player.gunRecoils[1] = 1;
+                effects.push({ x: player.x + dX * bodyR * 1.8, y: player.y + dY * bodyR * 1.8, rMax: bodyR * 2.8, age: 0, life: 0.25, color: '#a3e635' });
+            }
+
+            // Boltzmann Brain: Spontaneous Fluctuation every 8s (3s random physics glitch!)
+            if (tankDef.boltzmannBrain) {
+                player.boltzTimer -= dt;
+                if (player.boltzFluctTimer > 0) {
+                    player.boltzFluctTimer = Math.max(0, player.boltzFluctTimer - dt);
+                    if (player.boltzFluctMode === 1) {
+                        for (const s of shapes) {
+                            const dx = s.x - player.x, dy = s.y - player.y, d = Math.hypot(dx, dy);
+                            if (d > 10 && d < 320) { s.vx += (dx / d) * 620 * dt; s.vy += (dy / d) * 620 * dt; }
+                        }
+                    } else if (player.boltzFluctMode === 0) {
+                        for (const p of projectiles) {
+                            if (p.type !== 'reflected_bolt') continue;
+                            if (Math.hypot(p.x - player.x, p.y - player.y) < 320) { p.vx = -p.vx; p.vy = -p.vy; p.type = 'bullet'; p.color = '#e879f9'; }
+                        }
+                    }
+                } else if (player.boltzTimer <= 0) {
+                    player.boltzTimer = 8.0;
+                    player.boltzFluctTimer = 3.0;
+                    player.boltzFluctMode = Math.floor(Math.random() * 3);
+                    effects.push({ x: player.x, y: player.y, rMax: 320, age: 0, life: 0.45, color: '#e879f9' });
+                }
+            }
+
+            // Alcubierre Warp: Metric Distortion bubble + Warp Tension bow-shock release!
+            if (tankDef.alcubierreWarp) {
+                const spd = Math.hypot(player.vx, player.vy);
+                const dX = Math.cos(player.angle), dY = Math.sin(player.angle);
+                for (const s of shapes) {
+                    const rx = s.x - player.x, ry = s.y - player.y, d = Math.hypot(rx, ry);
+                    if (d < 20 || d > 420) continue;
+                    const front = rx * dX + ry * dY;
+                    if (front > 0) {
+                        // Compress space ahead: pull shapes closer to nose
+                        s.vx -= (rx / d) * 260 * dt;
+                        s.vy -= (ry / d) * 260 * dt;
+                    } else {
+                        // Expand space behind: push shapes back
+                        s.vx += (rx / d) * 260 * dt;
+                        s.vy += (ry / d) * 260 * dt;
+                    }
+                }
+                if (spd > 65) {
+                    player.warpTension = Math.min(1, player.warpTension + dt * (spd / 420));
+                }
+                const stopped = player.warpTension > 0.25 && (spd < player.warpPrevSpeed - 55 || spd < 40);
+                if (stopped || (firing && player.gunTimers[0] <= 0)) {
+                    const tens = Math.max(0.25, player.warpTension);
+                    projectiles.push({
+                        id: nextId++, type: 'shockwave',
+                        x: player.x + dX * (bodyR * 1.4), y: player.y + dY * (bodyR * 1.4),
+                        vx: dX * 720, vy: dY * 720, angle: player.angle,
+                        radius: bodyR * (1.2 + tens * 0.8), curR: bodyR * 0.9, arcHalf: 0.78,
+                        dmg: 5.0e18 + tens * 6.0e22, hp: Infinity, maxHp: Infinity,
+                        life: 0.9, age: 0, color: '#38bdf8', stroke: '#ffffff', hitIds: new Set(),
+                    });
+                    player.warpTension = 0;
+                    player.gunTimers[0] = 0.35;
+                }
+                player.gunTimers[0] = Math.max(0, (player.gunTimers[0] || 0) - dt);
+                player.warpPrevSpeed = spd;
+            }
+
+            // Klein-Gordon: Right-Click Topological Flip swaps positions with nearest reflected_bolt!
+            if (tankDef.kleinGordon && repelling && player.kleinFlipCd <= 0) {
+                player.kleinFlipCd = 1.6;
+                let nearest = null, bestD = 650;
+                for (const p of projectiles) {
+                    if (p.type !== 'reflected_bolt') continue;
+                    const d = Math.hypot(p.x - player.x, p.y - player.y);
+                    if (d < bestD) { bestD = d; nearest = p; }
+                }
+                const ox = player.x, oy = player.y;
+                if (nearest) {
+                    player.x = nearest.x; player.y = nearest.y;
+                    nearest.x = ox; nearest.y = oy;
+                    nearest.vx = -nearest.vx; nearest.vy = -nearest.vy;
+                } else {
+                    player.x = clamp(player.x + Math.cos(player.angle) * 180, -ARENA_HALF + 40, ARENA_HALF - 40);
+                    player.y = clamp(player.y + Math.sin(player.angle) * 180, -ARENA_HALF + 40, ARENA_HALF - 40);
+                }
+                effects.push({ x: ox, y: oy, rMax: 60, age: 0, life: 0.32, color: '#22d3ee' });
+                effects.push({ x: player.x, y: player.y, rMax: 60, age: 0, life: 0.32, color: '#f472b6' });
+            }
+
             // Tick Tesseract Hyper-Shift (Right-Click / Shift): inside-out 2s damage-to-healing!
             player.hyperShiftCd = Math.max(0, player.hyperShiftCd - dt);
             if (tankDef.tesseractTank) {
@@ -2366,6 +2526,35 @@ window.ARRAS_ENGINE = (() => {
                             else p.hitCooldowns.set(sid, cd - dt);
                         }
                     }
+                } else if (p.type === 'schrodinger_orb') {
+                    // Boltzmann Brain wave function: collapses near a shape into a hyper-dense sniper round!
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    if (!p.collapsed) {
+                        const near = findNearestShape(p.x, p.y, 150);
+                        if (near) {
+                            p.collapsed = true;
+                            const a = Math.atan2(near.y - p.y, near.x - p.x) + rand(-0.08, 0.08);
+                            p.vx = Math.cos(a) * 960;
+                            p.vy = Math.sin(a) * 960;
+                            p.angle = a;
+                            p.radius *= 0.65;
+                            p.color = '#facc15';
+                            effects.push({ x: p.x, y: p.y, rMax: 34, age: 0, life: 0.22, color: '#e879f9' });
+                        }
+                    }
+                } else if (p.type === 'rad_snot' || p.type === 'mega_snot') {
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.angle += dt * (p.type === 'mega_snot' ? 3.5 : 6.0);
+                } else if (p.type === 'parity_bolt') {
+                    // Helical spiraling Klein-Gordon twin beams
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    const px = -p.baseDirY, py = p.baseDirX;
+                    const swv = Math.cos(p.age * 14) * 180 * (p.waveDir || 1);
+                    p.x += px * swv * dt;
+                    p.y += py * swv * dt;
                 } else if (p.type === 'slice_4d') {
                     p.x += p.vx * dt;
                     p.y += p.vy * dt;
@@ -2423,6 +2612,34 @@ window.ARRAS_ENGINE = (() => {
                 // Projectile vs shape collision
                 for (let j = shapes.length - 1; j >= 0; j--) {
                     const s = shapes[j];
+                    if (p.type === 'rad_snot' || p.type === 'mega_snot') {
+                        if ((s.x - p.x) ** 2 + (s.y - p.y) ** 2 <= (s.radius + p.radius) ** 2) {
+                            const isMega = p.type === 'mega_snot';
+                            const splashR = isMega ? 210 : 95;
+                            const dropCount = isMega ? 16 : 7;
+                            // Explode into gooey radioactive snot splat + flying droplets!
+                            const drops = [];
+                            for (let d = 0; d < dropCount; d++) {
+                                const da = (d / dropCount) * TAU + rand(-0.25, 0.25);
+                                drops.push({ a: da, dist: rand(0.45, 1.18) * splashR, sz: rand(0.1, 0.24) * splashR });
+                            }
+                            if (snotSplats.length > 26) snotSplats.shift();
+                            snotSplats.push({ x: p.x, y: p.y, r: splashR * 0.52, age: 0, life: isMega ? 2.4 : 1.35, drops });
+                            effects.push({ x: p.x, y: p.y, rMax: splashR * 1.15, age: 0, life: 0.35, color: '#a3e635' });
+                            // Splash damage to nearby shapes
+                            for (let k = shapes.length - 1; k >= 0; k--) {
+                                const o = shapes[k];
+                                if ((o.x - p.x) ** 2 + (o.y - p.y) ** 2 <= (splashR + o.radius) ** 2) {
+                                    o.hp -= p.dmg;
+                                    o.hitFlash = 0.2;
+                                    if (o.hp <= 0) killShapeAt(k);
+                                }
+                            }
+                            projectiles.splice(i, 1);
+                            break;
+                        }
+                        continue;
+                    }
                     if (p.type === 'slice_4d') {
                         if (!p.phasedIn) continue; // Passes straight through while phased in the 4th dimension!
                         const hitSet = p.hitIds || (p.hitIds = new Set());
@@ -2576,8 +2793,47 @@ window.ARRAS_ENGINE = (() => {
                             continue;
                         }
                         if (p.type !== 'heal') {
+                            // Penrose Triangle: only 1 solid facing side (unless player has pierceTimer or wave/beam!)
+                            if (s.def && s.def.penrose && player.pierceTimer <= 0 && p.type !== 'shockwave' && p.type !== 'slice_4d') {
+                                const hitAng = Math.atan2(p.y - s.y, p.x - s.x);
+                                const diff = Math.abs(Math.atan2(Math.sin(hitAng - (s.angle - Math.PI / 2)), Math.cos(hitAng - (s.angle - Math.PI / 2))));
+                                if (diff > Math.PI / 3) continue; // Passes straight through the 2 intangible faces!
+                            }
+                            // Calabi-Yau Manifold: swallows up to 50 bullets, then unleashes a 360° nova!
+                            if (s.def && s.def.calabiYau) {
+                                s.storedBullets = (s.storedBullets || 0) + 1;
+                                s.hitFlash = 0.08;
+                                if (s.storedBullets >= 50) {
+                                    for (let k = 0; k < 24; k++) {
+                                        const na = (k / 24) * TAU;
+                                        projectiles.push({
+                                            id: nextId++, type: 'reflected_bolt',
+                                            x: s.x + Math.cos(na) * s.radius, y: s.y + Math.sin(na) * s.radius,
+                                            vx: Math.cos(na) * 680, vy: Math.sin(na) * 680,
+                                            angle: na, radius: 10, dmg: Math.min(1e12, p.dmg * 0.05),
+                                            hp: 99, maxHp: 99, life: 2.2, age: 0, color: '#e879f9', stroke: '#3b0764',
+                                        });
+                                    }
+                                    effects.push({ x: s.x, y: s.y, rMax: s.radius * 3.8, age: 0, life: 0.45, color: '#e879f9' });
+                                    s.hp = 0;
+                                    killShapeAt(j);
+                                }
+                                p.hp = 0;
+                                break;
+                            }
+                            // Gödelian Paradox: observer-effect 90% damage resistance while visible inside camera!
+                            let dmgMult = 1;
+                            if (s.def && s.def.godelian) {
+                                const onScreen = Math.abs(s.x - player.x) < (window.innerWidth * 0.55) / camZoom && Math.abs(s.y - player.y) < (window.innerHeight * 0.55) / camZoom;
+                                if (onScreen) dmgMult = 0.1;
+                            }
+                            // Klein-Gordon Parity Inversion: briefly reverses target velocity!
+                            if (p.type === 'parity_bolt') {
+                                s.vx = -s.vx; s.vy = -s.vy;
+                                s.invertedTimer = 2.5;
+                            }
                             const refPct = (s.def && s.def.reflectPct) || 0;
-                            const applied = p.dmg * (1 - refPct);
+                            const applied = p.dmg * dmgMult * (1 - refPct);
                             s.hp -= applied;
                             s.damageTaken = (s.damageTaken || 0) + applied;
                             if (refPct > 0) {
@@ -2617,6 +2873,48 @@ window.ARRAS_ENGINE = (() => {
                         break;
                     }
                 }
+            }
+
+            // Strangelet contagion + Hyperbolic Tiling slowdown + Gödelian Paradox freeze/teleport
+            let strangeletCount = 0;
+            for (const s of shapes) if (s.def && s.def.strangelet) strangeletCount++;
+            for (let i = shapes.length - 1; i >= 0; i--) {
+                const s = shapes[i];
+                if (s.invertedTimer > 0) s.invertedTimer = Math.max(0, s.invertedTimer - dt);
+                if (s.def && s.def.godelian) {
+                    const onScreen = Math.abs(s.x - player.x) < (window.innerWidth * 0.55) / camZoom && Math.abs(s.y - player.y) < (window.innerHeight * 0.55) / camZoom;
+                    if (onScreen) { s.vx *= 0.85; s.vy *= 0.85; }
+                    else if (Math.random() < dt * 0.55) {
+                        s.x = clamp(s.x + rand(-220, 220), -ARENA_HALF + 80, ARENA_HALF - 80);
+                        s.y = clamp(s.y + rand(-220, 220), -ARENA_HALF + 80, ARENA_HALF - 80);
+                    }
+                }
+                if (s.def && s.def.hyperbolic) {
+                    for (const o of shapes) {
+                        if (o === s) continue;
+                        const d = Math.hypot(o.x - s.x, o.y - s.y);
+                        if (d < s.radius * 2.2) { o.vx *= 0.92; o.vy *= 0.92; }
+                    }
+                }
+                if (s.def && s.def.strangelet && strangeletCount < 16) {
+                    for (let j = shapes.length - 1; j >= 0; j--) {
+                        const o = shapes[j];
+                        if (o === s || (o.def && o.def.strangelet) || o.hp > 500) continue;
+                        if ((o.x - s.x) ** 2 + (o.y - s.y) ** 2 <= (s.radius + o.radius) ** 2) {
+                            const stDef = SHAPES.get('strangelet');
+                            o.def = stDef; o.type = stDef.id; o.fill = stDef.fill; o.stroke = stDef.stroke;
+                            o.radius = stDef.radius; o.hp = stDef.hp; o.maxHp = stDef.hp; o.score = stDef.score;
+                            strangeletCount++;
+                            if (strangeletCount >= 16) break;
+                        }
+                    }
+                }
+            }
+
+            // Update radioactive snot splats
+            for (let i = snotSplats.length - 1; i >= 0; i--) {
+                snotSplats[i].age += dt;
+                if (snotSplats[i].age >= snotSplats[i].life) snotSplats.splice(i, 1);
             }
 
             // Update False Vacuum expanding True Vacuum zones (screen-clearing chain reactions!)
@@ -2981,6 +3279,61 @@ window.ARRAS_ENGINE = (() => {
                     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                     ctx.fillStyle = '#e0f2fe';
                     ctx.fillText('44.97 OcD', 0, 0);
+                } else if (p.type === 'schrodinger_orb') {
+                    if (p.collapsed) {
+                        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.arc(0, 0, p.radius * 1.15, 0, TAU); ctx.fill(); ctx.stroke();
+                    } else {
+                        // 4 ghostly overlapping superposition orbs!
+                        ctx.globalAlpha = 0.52;
+                        for (let g = 0; g < 4; g++) {
+                            const a = worldTime * 11 + (g * TAU) / 4;
+                            const ox = Math.cos(a) * p.radius * 0.55;
+                            const oy = Math.sin(a) * p.radius * 0.55;
+                            ctx.fillStyle = g % 2 === 0 ? '#e879f9' : '#38bdf8';
+                            ctx.beginPath(); ctx.arc(ox, oy, p.radius * 0.68, 0, TAU); ctx.fill();
+                        }
+                        ctx.globalAlpha = 1;
+                    }
+                } else if (p.type === 'rad_snot' || p.type === 'mega_snot') {
+                    const isMega = p.type === 'mega_snot';
+                    // Light-speed glowing slime streak trail for the big right-click snot blob!
+                    if (isMega) {
+                        ctx.save();
+                        const lg = ctx.createLinearGradient(-p.radius * 4.5, 0, 0, 0);
+                        lg.addColorStop(0, 'rgba(163, 230, 53, 0)');
+                        lg.addColorStop(1, 'rgba(163, 230, 53, 0.85)');
+                        ctx.fillStyle = lg;
+                        ctx.fillRect(-p.radius * 4.5, -p.radius * 0.72, p.radius * 4.5, p.radius * 1.44);
+                        ctx.restore();
+                    }
+                    // Radioactive aura glow
+                    const g = ctx.createRadialGradient(0, 0, p.radius * 0.1, 0, 0, p.radius * 1.65);
+                    g.addColorStop(0, '#ecfccb');
+                    g.addColorStop(0.5, '#a3e635');
+                    g.addColorStop(1, 'rgba(132, 204, 22, 0)');
+                    ctx.fillStyle = g;
+                    ctx.beginPath(); ctx.arc(0, 0, p.radius * 1.65, 0, TAU); ctx.fill();
+                    // Gooey wobbly round snot bullet
+                    ctx.fillStyle = '#84cc16'; ctx.strokeStyle = '#1a2e05'; ctx.lineWidth = isMega ? 4 : 2.6;
+                    ctx.beginPath();
+                    for (let k = 0; k <= 14; k++) {
+                        const a = (k / 14) * TAU;
+                        const rr = p.radius * (1 + Math.sin(a * 3 + worldTime * 12) * 0.08);
+                        if (k === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                        else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    }
+                    ctx.closePath(); ctx.fill(); ctx.stroke();
+                    // Glossy slime bubbles inside
+                    ctx.fillStyle = '#d9f99d';
+                    ctx.beginPath(); ctx.arc(-p.radius * 0.3, -p.radius * 0.28, p.radius * 0.25, 0, TAU); ctx.fill();
+                    if (isMega) {
+                        ctx.beginPath(); ctx.arc(p.radius * 0.26, p.radius * 0.22, p.radius * 0.18, 0, TAU); ctx.fill();
+                        ctx.beginPath(); ctx.arc(p.radius * 0.12, -p.radius * 0.32, p.radius * 0.13, 0, TAU); ctx.fill();
+                    }
+                } else if (p.type === 'parity_bolt') {
+                    ctx.fillStyle = p.color; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8;
+                    ctx.beginPath(); ctx.arc(0, 0, p.radius, 0, TAU); ctx.fill(); ctx.stroke();
                 } else if (p.type === 'slice_4d') {
                     // 4D Slice: rotating nested hypercube diamond phasing in & out of 2D reality
                     ctx.globalAlpha = p.phasedIn ? 0.96 : 0.22;
@@ -3072,6 +3425,25 @@ window.ARRAS_ENGINE = (() => {
                         break;
                     }
                 }
+            }
+
+            // Gooey radioactive snot explosion splats
+            for (const sp of snotSplats) {
+                const t = clamp(sp.age / sp.life, 0, 1);
+                const ease = Math.min(1, sp.age * 7);
+                ctx.save();
+                ctx.globalAlpha = t < 0.55 ? 0.92 : (1 - t) / 0.45 * 0.92;
+                ctx.fillStyle = '#a3e635'; ctx.strokeStyle = '#365314'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * ease, 0, TAU); ctx.fill(); ctx.stroke();
+                for (const d of sp.drops) {
+                    const dx = sp.x + Math.cos(d.a) * d.dist * ease;
+                    const dy = sp.y + Math.sin(d.a) * d.dist * ease;
+                    ctx.fillStyle = '#84cc16';
+                    ctx.beginPath(); ctx.arc(dx, dy, d.sz * (1 - t * 0.3), 0, TAU); ctx.fill(); ctx.stroke();
+                }
+                ctx.fillStyle = '#ecfccb';
+                ctx.beginPath(); ctx.arc(sp.x - sp.r * 0.25, sp.y - sp.r * 0.2, sp.r * 0.26 * ease, 0, TAU); ctx.fill();
+                ctx.restore();
             }
 
             // False Vacuum expanding True Vacuum zones
@@ -3295,6 +3667,117 @@ window.ARRAS_ENGINE = (() => {
                 ctx.rotate(Math.PI / 4);
                 ctx.strokeStyle = '#22d3ee';
                 ctx.beginPath(); ctx.rect(-pr * 1.1, -pr * 1.1, pr * 2.2, pr * 2.2); ctx.stroke();
+                ctx.restore();
+            }
+
+            // Boltzmann Brain floating glitching barrels + Spontaneous Fluctuation ring!
+            if (tankDef.boltzmannBrain) {
+                const pr = player.baseRadius * (tankDef.bodyScale ?? 1);
+                for (let b = 0; b < 3; b++) {
+                    const a = worldTime * (1.8 + b * 0.4) + (b * TAU) / 3;
+                    const ox = player.x + Math.cos(a) * pr * 1.65;
+                    const oy = player.y + Math.sin(a) * pr * 1.65;
+                    ctx.save();
+                    ctx.translate(ox, oy);
+                    ctx.rotate(a + Math.sin(worldTime * 9 + b) * 0.6);
+                    ctx.fillStyle = (Math.floor(worldTime * 10 + b) % 2 === 0) ? '#e879f9' : '#38bdf8';
+                    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = 2;
+                    ctx.fillRect(-10, -5, 20, 10); ctx.strokeRect(-10, -5, 20, 10);
+                    ctx.restore();
+                }
+                if (player.boltzFluctTimer > 0) {
+                    const labels = ['GLITCH: REVERSE BOLTS', 'GLITCH: SHAPE REPULSION', 'GLITCH: FORWARD RECOIL'];
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(232, 121, 249, 0.72)'; ctx.lineWidth = 3;
+                    ctx.setLineDash([10, 8]);
+                    ctx.beginPath(); ctx.arc(player.x, player.y, 320, worldTime * 2, worldTime * 2 + TAU); ctx.stroke();
+                    ctx.setLineDash([]);
+                    ctx.font = '800 12px Ubuntu, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#4a044e';
+                    ctx.fillText(labels[player.boltzFluctMode], player.x, player.y - pr - 20);
+                    ctx.restore();
+                }
+            }
+
+            // Alcubierre Warp curved distortion bubble!
+            if (tankDef.alcubierreWarp) {
+                const pr = player.baseRadius * (tankDef.bodyScale ?? 1);
+                ctx.save();
+                ctx.translate(player.x, player.y);
+                ctx.rotate(player.angle);
+                ctx.strokeStyle = `rgba(56, 189, 248, ${0.35 + player.warpTension * 0.55})`;
+                ctx.lineWidth = 3 + player.warpTension * 4;
+                ctx.beginPath(); ctx.ellipse(0, 0, pr * 2.1, pr * 1.45, 0, 0, TAU); ctx.stroke();
+                if (player.warpTension > 0.1) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3 * player.warpTension;
+                    ctx.beginPath(); ctx.arc(pr * 0.9, 0, pr * 1.25, -0.75, 0.75); ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            // Klein-Gordon twisted cyan/magenta figure-eight parity halo!
+            if (tankDef.kleinGordon) {
+                const pr = player.baseRadius * (tankDef.bodyScale ?? 1);
+                ctx.save();
+                ctx.translate(player.x, player.y);
+                ctx.rotate(player.angle);
+                ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.ellipse(pr * 0.55, 0, pr * 0.85, pr * 0.42, 0.35, 0, TAU); ctx.stroke();
+                ctx.strokeStyle = '#f472b6';
+                ctx.beginPath(); ctx.ellipse(-pr * 0.55, 0, pr * 0.85, pr * 0.42, -0.35, 0, TAU); ctx.stroke();
+                ctx.restore();
+            }
+
+            // Hulk Snot: radioactive green aura + muscular Hulk arm cannons with clenched fists!
+            if (tankDef.hulkSnot) {
+                const pr = player.baseRadius * (tankDef.bodyScale ?? 1);
+                const pulse = 1 + Math.sin(worldTime * 5.2) * 0.08;
+                ctx.save();
+                ctx.translate(player.x, player.y);
+                // Glowing radioactive aura + trefoil-ish radiation arcs
+                const ag = ctx.createRadialGradient(0, 0, pr * 0.5, 0, 0, pr * 2.15 * pulse);
+                ag.addColorStop(0, 'rgba(163, 230, 53, 0.55)');
+                ag.addColorStop(0.55, 'rgba(132, 204, 22, 0.28)');
+                ag.addColorStop(1, 'rgba(132, 204, 22, 0)');
+                ctx.fillStyle = ag;
+                ctx.beginPath(); ctx.arc(0, 0, pr * 2.15 * pulse, 0, TAU); ctx.fill();
+                ctx.strokeStyle = 'rgba(190, 242, 100, 0.72)';
+                ctx.lineWidth = 3.5;
+                for (let k = 0; k < 3; k++) {
+                    const a0 = worldTime * 1.4 + (k * TAU) / 3;
+                    ctx.beginPath(); ctx.arc(0, 0, pr * 1.55, a0, a0 + 1.05); ctx.stroke();
+                }
+                // Two muscular green Hulk arms flanking the tank with punching fists!
+                ctx.rotate(player.angle);
+                for (let side = -1; side <= 1; side += 2) {
+                    const idx = side < 0 ? 0 : 1;
+                    const rec = (player.gunRecoils[idx] || 0) * pr * 0.42;
+                    const ay = side * pr * 0.72;
+                    // Bulging bicep
+                    ctx.fillStyle = '#65a30d'; ctx.strokeStyle = '#1a2e05'; ctx.lineWidth = 3.8;
+                    ctx.beginPath(); ctx.ellipse(pr * 0.45 - rec * 0.5, ay, pr * 0.56, pr * 0.36, side * 0.14, 0, TAU); ctx.fill(); ctx.stroke();
+                    // Thick forearm
+                    ctx.fillStyle = '#84cc16';
+                    ctx.beginPath(); ctx.ellipse(pr * 1.15 - rec, ay, pr * 0.62, pr * 0.38, 0, 0, TAU); ctx.fill(); ctx.stroke();
+                    // Big clenched Hulk fist + knuckles
+                    ctx.fillStyle = '#a3e635';
+                    ctx.beginPath(); ctx.arc(pr * 1.78 - rec, ay, pr * 0.4, 0, TAU); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = '#1a2e05';
+                    for (let kn = -1; kn <= 1; kn++) {
+                        ctx.beginPath(); ctx.arc(pr * 1.98 - rec, ay + kn * pr * 0.16, pr * 0.06, 0, TAU); ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+
+            // Penrose Triangle drop buff indicator: 10s wall/intangible piercing bullets!
+            if (player.pierceTimer > 0) {
+                const pr = player.baseRadius * (tankDef.bodyScale ?? 1);
+                ctx.save();
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(player.x, player.y, pr * 1.45, 0, TAU); ctx.stroke();
+                ctx.font = '800 11px Ubuntu, system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#713f12';
+                ctx.fillText(`PIERCE ${player.pierceTimer.toFixed(1)}s`, player.x, player.y - pr - 20);
                 ctx.restore();
             }
 
