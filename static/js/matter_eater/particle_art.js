@@ -2027,11 +2027,736 @@ window.MATTER_EATER_ART = (() => {
         return omierionThumbUrl;
     }
 
+    // Hackton: luminous coral-pink / salmon-peach sphere with glowing horizontal
+    // latitude bands and fine spiky radial filaments, inspired by Hacktons.jpg.
+    const HACKTON_EXTENT = 1.9;
+    function makeHacktonFrame(phase, lowPower) {
+        const sprite = document.createElement('canvas');
+        const size = lowPower ? 128 : 224;
+        sprite.width = sprite.height = size;
+        const paint = sprite.getContext('2d');
+        paint.translate(size / 2, size / 2);
+        const u = size / (HACKTON_EXTENT * 2); // world radius in sprite px
+
+        // Soft outer coral-orange glow halo
+        const halo = paint.createRadialGradient(0, 0, u * 0.45, 0, 0, u * 1.85);
+        halo.addColorStop(0, 'rgba(255, 198, 174, 0.58)');
+        halo.addColorStop(0.35, 'rgba(255, 118, 92, 0.34)');
+        halo.addColorStop(0.68, 'rgba(220, 62, 58, 0.14)');
+        halo.addColorStop(1, 'rgba(180, 40, 48, 0)');
+        paint.fillStyle = halo;
+        paint.beginPath();
+        paint.arc(0, 0, u * 1.85, 0, TAU);
+        paint.fill();
+
+        // Spiky coral-peach hair-like filaments sticking out around the sphere
+        const spikeCount = lowPower ? 44 : 78;
+        paint.save();
+        paint.lineCap = 'round';
+        paint.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < spikeCount; i++) {
+            const seed = i * 2.39996 + 0.3;
+            const a = (i / spikeCount) * TAU + 0.04 * Math.sin(seed * 3.1);
+            const isLong = i % 9 === 0 || (i % 7 === 3 && Math.sin(seed) > 0.25);
+            const pulse = 0.88 + 0.18 * Math.sin(phase * 2 + seed * 1.9);
+            const len = u * (isLong ? (1.36 + 0.28 * Math.abs(Math.sin(seed * 5.7))) : (1.10 + 0.17 * Math.abs(Math.cos(seed * 4.3)))) * pulse;
+            const r0 = u * 0.72;
+            const bend = 0.08 * Math.sin(phase + seed * 2.3);
+            const x0 = Math.cos(a) * r0, y0 = Math.sin(a) * r0;
+            const x1 = Math.cos(a + bend) * len, y1 = Math.sin(a + bend) * len;
+            const sg = paint.createLinearGradient(x0, y0, x1, y1);
+            sg.addColorStop(0, 'rgba(255, 224, 206, 0.75)');
+            sg.addColorStop(0.45, 'rgba(255, 134, 98, 0.58)');
+            sg.addColorStop(1, 'rgba(255, 86, 68, 0)');
+            paint.strokeStyle = sg;
+            paint.lineWidth = (isLong ? 0.055 : 0.032) * u;
+            paint.beginPath();
+            paint.moveTo(x0, y0);
+            paint.lineTo(x1, y1);
+            paint.stroke();
+        }
+        paint.restore();
+
+        // Sphere base body (warm glowing salmon-coral with bright peach crown)
+        const tilt = 0.18 + 0.04 * Math.sin(phase);
+        paint.save();
+        paint.beginPath();
+        paint.arc(0, 0, u, 0, TAU);
+        paint.clip();
+
+        const body = paint.createRadialGradient(-u * 0.26, -u * 0.30, u * 0.06, 0, 0, u * 1.05);
+        body.addColorStop(0, '#fff7f0');
+        body.addColorStop(0.28, '#ffc8b2');
+        body.addColorStop(0.62, '#ff856d');
+        body.addColorStop(0.88, '#e84c45');
+        body.addColorStop(1, '#a4232c');
+        paint.fillStyle = body;
+        paint.fillRect(-u, -u, u * 2, u * 2);
+
+        // Glowing horizontal latitude bands curving around the 3D sphere
+        paint.rotate(-0.16);
+        const latBands = [-0.72, -0.44, -0.14, 0.18, 0.48, 0.74];
+        for (let bi = 0; bi < latBands.length; bi++) {
+            const lat = latBands[bi];
+            const bandY = lat * u;
+            const radX = Math.sqrt(Math.max(0.05, 1 - lat * lat)) * u * 1.02;
+            const radY = Math.max(0.06, Math.abs(tilt) * radX * 0.75 + 0.05 * u);
+            const shimmer = 0.72 + 0.28 * Math.sin(phase * 2 + bi * 1.15);
+
+            // Outer warm coral band glow
+            paint.strokeStyle = `rgba(255, 240, 228, ${(0.52 * shimmer).toFixed(3)})`;
+            paint.lineWidth = u * (bi === 2 || bi === 3 ? 0.12 : 0.085);
+            paint.beginPath();
+            paint.ellipse(0, bandY, radX, radY, 0, 0, Math.PI);
+            paint.stroke();
+
+            // Crisp bright white-peach inner filament stripe
+            paint.strokeStyle = `rgba(255, 252, 246, ${(0.88 * shimmer).toFixed(3)})`;
+            paint.lineWidth = u * (bi === 2 || bi === 3 ? 0.048 : 0.032);
+            paint.beginPath();
+            paint.ellipse(0, bandY, radX, radY, 0, 0, Math.PI);
+            paint.stroke();
+        }
+        // Subtle specular sheen near top-left
+        const spec = paint.createRadialGradient(-u * 0.34, -u * 0.36, 0, -u * 0.34, -u * 0.36, u * 0.48);
+        spec.addColorStop(0, 'rgba(255, 255, 252, 0.62)');
+        spec.addColorStop(1, 'rgba(255, 232, 218, 0)');
+        paint.fillStyle = spec;
+        paint.beginPath();
+        paint.arc(-u * 0.34, -u * 0.36, u * 0.48, 0, TAU);
+        paint.fill();
+        paint.restore();
+
+        // Crisp rim ring around the front edge of the glowing bands
+        paint.save();
+        paint.globalCompositeOperation = 'lighter';
+        paint.strokeStyle = 'rgba(255, 204, 182, 0.55)';
+        paint.lineWidth = u * 0.05;
+        paint.beginPath();
+        paint.arc(0, 0, u * 0.99, 0, TAU);
+        paint.stroke();
+        paint.restore();
+
+        return sprite;
+    }
+
+    let hacktonThumbUrl = null;
+    function getHacktonThumbUrl() {
+        if (hacktonThumbUrl !== null) return hacktonThumbUrl;
+        const size = 96;
+        const cv = document.createElement('canvas');
+        cv.width = cv.height = size;
+        const g = cv.getContext('2d');
+        // Deep sapphire space + cyan-blue & orange-coral gravitational wave ripples behind the icon
+        const bg = g.createRadialGradient(size / 2, size / 2, 4, size / 2, size / 2, size * 0.58);
+        bg.addColorStop(0, '#092448');
+        bg.addColorStop(0.65, '#041226');
+        bg.addColorStop(1, '#020710');
+        g.fillStyle = bg;
+        g.fillRect(0, 0, size, size);
+        g.lineWidth = 1.6;
+        for (let r = 18; r <= 44; r += 8) {
+            g.strokeStyle = r % 16 === 2 ? 'rgba(92, 198, 255, 0.65)' : 'rgba(255, 118, 66, 0.5)';
+            g.beginPath();
+            g.ellipse(size / 2, size / 2 + 4, r, r * 0.62, -0.25, 0, TAU);
+            g.stroke();
+        }
+        const sp = makeHacktonFrame(0.35, true);
+        g.drawImage(sp, 6, 4, size - 12, size - 12);
+        hacktonThumbUrl = `url("${cv.toDataURL('image/png')}")`;
+        return hacktonThumbUrl;
+    }
+
+    // Positron: crackling multi-color plasma sphere (electric cyan, hot magenta,
+    // violet, and fiery orange-gold lightning web) with a blazing concentric cyan-white
+    // bullseye core and radial forked tendrils in all directions — NO polar beams/jets!
+    const POSITRON_EXTENT = 1.95;
+    function makePositronFrame(phase, lowPower) {
+        const sprite = document.createElement('canvas');
+        const size = lowPower ? 128 : 224;
+        sprite.width = sprite.height = size;
+        const paint = sprite.getContext('2d');
+        paint.translate(size / 2, size / 2);
+        const u = size / (POSITRON_EXTENT * 2); // particle body radius in sprite px
+
+        // Deterministic PRNG helper for rich repeatable crackling bolts
+        let seed = 4219;
+        const prnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const drawBolt = (x0, y0, x1, y1, segs, jitter, colGlow, colCore, wGlow, wCore, alpha = 1) => {
+            const dx = x1 - x0, dy = y1 - y0;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            const pts = [[x0, y0]];
+            for (let s = 1; s < segs; s++) {
+                const t = s / segs;
+                const env = Math.sin(t * Math.PI);
+                const off = (prnd() * 2 - 1) * jitter * env;
+                pts.push([x0 + dx * t + nx * off, y0 + dy * t + ny * off]);
+            }
+            pts.push([x1, y1]);
+            paint.save();
+            paint.lineCap = 'round';
+            paint.lineJoin = 'round';
+            paint.globalAlpha *= alpha;
+            paint.beginPath();
+            paint.moveTo(pts[0][0], pts[0][1]);
+            for (let s = 1; s < pts.length; s++) paint.lineTo(pts[s][0], pts[s][1]);
+            paint.strokeStyle = colGlow;
+            paint.lineWidth = wGlow;
+            paint.stroke();
+            paint.strokeStyle = colCore;
+            paint.lineWidth = wCore;
+            paint.stroke();
+            paint.restore();
+            return pts;
+        };
+
+        const palette = [
+            ['rgba(52, 206, 255, 0.72)', '#e8fbff'],   // electric cyan-blue
+            ['rgba(255, 58, 224, 0.72)', '#ffe6fb'],   // hot magenta-pink
+            ['rgba(255, 148, 36, 0.72)', '#fff2d0'],   // fiery orange-gold
+            ['rgba(156, 82, 255, 0.68)', '#f2e6ff'],   // glowing violet
+        ];
+
+        // 1. Soft multi-hue radial plasma aura (NO horizontal jets!)
+        const aura = paint.createRadialGradient(0, 0, u * 0.25, 0, 0, u * 1.9);
+        aura.addColorStop(0, 'rgba(64, 198, 255, 0.45)');
+        aura.addColorStop(0.45, 'rgba(138, 62, 255, 0.28)');
+        aura.addColorStop(0.72, 'rgba(255, 72, 184, 0.12)');
+        aura.addColorStop(1, 'rgba(30, 12, 80, 0)');
+        paint.fillStyle = aura;
+        paint.beginPath();
+        paint.arc(0, 0, u * 1.9, 0, TAU);
+        paint.fill();
+
+        // 2. Outer jagged forked lightning tendrils radiating evenly in ALL directions
+        paint.save();
+        paint.globalCompositeOperation = 'lighter';
+        const tendrilCount = lowPower ? 18 : 30;
+        for (let i = 0; i < tendrilCount; i++) {
+            const baseA = (i / tendrilCount) * TAU + 0.12 * Math.sin(i * 3.7 + phase);
+            const col = palette[(i + Math.floor(prnd() * 2)) % palette.length];
+            const isLong = i % 3 === 0;
+            const pulse = 0.88 + 0.16 * Math.sin(phase * 2 + i * 1.7);
+            const r0 = u * 0.86;
+            const r1 = u * (isLong ? 1.56 + prnd() * 0.30 : 1.24 + prnd() * 0.22) * pulse;
+            const a1 = baseA + (prnd() - 0.5) * 0.26 + 0.06 * Math.sin(phase + i);
+            const pts = drawBolt(
+                Math.cos(baseA) * r0, Math.sin(baseA) * r0,
+                Math.cos(a1) * r1, Math.sin(a1) * r1,
+                lowPower ? 5 : 7, u * 0.17,
+                col[0], col[1], u * (isLong ? 0.07 : 0.05), u * (isLong ? 0.024 : 0.016),
+                isLong ? 0.92 : 0.72
+            );
+            // Tiny side fork on longer tendrils
+            if (isLong && !lowPower && pts.length >= 4) {
+                const mid = pts[2 + Math.floor(prnd() * 2)];
+                const fa = a1 + (prnd() < 0.5 ? -1 : 1) * (0.45 + prnd() * 0.4);
+                const fl = u * (0.28 + prnd() * 0.22);
+                drawBolt(mid[0], mid[1], mid[0] + Math.cos(fa) * fl, mid[1] + Math.sin(fa) * fl,
+                    4, u * 0.09, col[0], col[1], u * 0.042, u * 0.015, 0.72);
+            }
+        }
+        paint.restore();
+
+        // 3. Dark cosmic translucent plasma sphere interior
+        paint.save();
+        paint.beginPath();
+        paint.arc(0, 0, u, 0, TAU);
+        paint.clip();
+        const body = paint.createRadialGradient(0, 0, u * 0.08, 0, 0, u * 1.05);
+        body.addColorStop(0, '#102e78');
+        body.addColorStop(0.42, '#1d145e');
+        body.addColorStop(0.76, '#2a0d5c');
+        body.addColorStop(1, '#090724');
+        paint.fillStyle = body;
+        paint.fillRect(-u, -u, u * 2, u * 2);
+
+        // Soft glowing plasma blotches (cyan, magenta, orange) around the inside rim
+        paint.globalCompositeOperation = 'lighter';
+        const blotches = 8;
+        for (let b = 0; b < blotches; b++) {
+            const ba = (b / blotches) * TAU + phase * 0.25;
+            const br = u * 0.72;
+            const bx = Math.cos(ba) * br, by = Math.sin(ba) * br;
+            const bCol = b % 3 === 0 ? 'rgba(48, 206, 255, 0.34)'
+                : b % 3 === 1 ? 'rgba(255, 58, 212, 0.34)'
+                : 'rgba(255, 140, 32, 0.28)';
+            const bg = paint.createRadialGradient(bx, by, 0, bx, by, u * 0.56);
+            bg.addColorStop(0, bCol);
+            bg.addColorStop(1, 'rgba(0,0,0,0)');
+            paint.fillStyle = bg;
+            paint.beginPath();
+            paint.arc(bx, by, u * 0.56, 0, TAU);
+            paint.fill();
+        }
+
+        // Dense tangled web of glowing lightning filaments crisscrossing inside the sphere
+        const nodeCount = lowPower ? 10 : 16;
+        const nodes = [];
+        for (let n = 0; n < nodeCount; n++) {
+            const na = (n / nodeCount) * TAU + 0.18 * Math.sin(n * 2.1 + phase * 0.5);
+            const nr = u * (n % 2 === 0 ? 0.88 : 0.62 + 0.12 * Math.cos(n * 1.9 + phase));
+            nodes.push([Math.cos(na) * nr, Math.sin(na) * nr]);
+        }
+        for (let n = 0; n < nodeCount; n++) {
+            const [x0, y0] = nodes[n];
+            const [x1, y1] = nodes[(n + 1) % nodeCount];
+            const colA = palette[n % palette.length];
+            // Rim ring arc segment
+            drawBolt(x0, y0, x1, y1, lowPower ? 4 : 6, u * 0.11,
+                colA[0], colA[1], u * 0.085, u * 0.028, 0.92);
+            // Cross-sphere radial/chord filament connecting into core area or opposite side
+            const target = n % 2 === 0
+                ? nodes[(n + Math.floor(nodeCount / 3)) % nodeCount]
+                : [x0 * 0.32, y0 * 0.32];
+            const colB = palette[(n + 2) % palette.length];
+            drawBolt(x0, y0, target[0], target[1], lowPower ? 4 : 6, u * 0.14,
+                colB[0], colB[1], u * 0.068, u * 0.022, 0.78);
+        }
+        paint.restore();
+
+        // 4. Electric multi-hue glowing shell rim + bright hot intersection flares
+        paint.save();
+        paint.globalCompositeOperation = 'lighter';
+        const rimGrad = paint.createLinearGradient(-u, -u, u, u);
+        rimGrad.addColorStop(0, '#44d8ff');
+        rimGrad.addColorStop(0.35, '#ff4cf0');
+        rimGrad.addColorStop(0.68, '#ffaa30');
+        rimGrad.addColorStop(1, '#44d8ff');
+        paint.strokeStyle = rimGrad;
+        paint.lineWidth = u * 0.095;
+        paint.beginPath();
+        paint.arc(0, 0, u * 0.95, 0, TAU);
+        paint.stroke();
+
+        // Bright spark knots around the rim where magenta, cyan & orange arcs meet
+        const flareCount = lowPower ? 6 : 10;
+        for (let f = 0; f < flareCount; f++) {
+            const fa = (f / flareCount) * TAU + phase * 0.3 + 0.25 * Math.sin(f * 3.1);
+            const fx = Math.cos(fa) * u * 0.92, fy = Math.sin(fa) * u * 0.92;
+            const fc = palette[f % palette.length][0];
+            const fr = u * (0.20 + 0.08 * Math.sin(phase * 2 + f * 1.9));
+            const fg = paint.createRadialGradient(fx, fy, 0, fx, fy, fr);
+            fg.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+            fg.addColorStop(0.42, fc);
+            fg.addColorStop(1, 'rgba(0,0,0,0)');
+            paint.fillStyle = fg;
+            paint.beginPath();
+            paint.arc(fx, fy, fr, 0, TAU);
+            paint.fill();
+        }
+
+        // 5. Blazing concentric electric-cyan & white bullseye core right in the middle
+        const coreOuter = paint.createRadialGradient(0, 0, 0, 0, 0, u * 0.50);
+        coreOuter.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        coreOuter.addColorStop(0.24, 'rgba(182, 255, 255, 0.96)');
+        coreOuter.addColorStop(0.50, 'rgba(34, 212, 255, 0.72)');
+        coreOuter.addColorStop(0.78, 'rgba(30, 120, 255, 0.28)');
+        coreOuter.addColorStop(1, 'rgba(20, 60, 220, 0)');
+        paint.fillStyle = coreOuter;
+        paint.beginPath();
+        paint.arc(0, 0, u * 0.50, 0, TAU);
+        paint.fill();
+
+        // Crisp concentric cyan inner ring around the blazing core dot
+        paint.strokeStyle = 'rgba(130, 250, 255, 0.92)';
+        paint.lineWidth = u * 0.055;
+        paint.beginPath();
+        paint.arc(0, 0, u * 0.30, 0, TAU);
+        paint.stroke();
+
+        paint.fillStyle = '#ffffff';
+        paint.beginPath();
+        paint.arc(0, 0, u * 0.14, 0, TAU);
+        paint.fill();
+
+        // 6. Delicate micro-sparks around the outer halo
+        const sparks = lowPower ? 12 : 24;
+        for (let s = 0; s < sparks; s++) {
+            const sa = (s / sparks) * TAU + phase * 0.4 + 0.3 * Math.sin(s * 5.1);
+            const sr = u * (1.16 + prnd() * 0.56);
+            const sx = Math.cos(sa) * sr, sy = Math.sin(sa) * sr;
+            const sc = s % 3 === 0 ? '#ffc95c' : s % 3 === 1 ? '#ff64eb' : '#5ee4ff';
+            paint.fillStyle = sc;
+            paint.globalAlpha = 0.55 + 0.4 * Math.sin(phase * 3 + s * 2.1);
+            paint.beginPath();
+            paint.arc(sx, sy, u * (0.022 + prnd() * 0.022), 0, TAU);
+            paint.fill();
+        }
+        paint.restore();
+        return sprite;
+    }
+
+    // Themed procedural sprite generator for ALL hypothetical particles (SUSY, strings/gravity,
+    // dark matter, GUT/monopoles, cosmology/inflation, preons/exotics, quasiparticles, and
+    // historical/sci-fi oddities). Deterministic per particle id so every particle has a
+    // unique, recognizable silhouette inspired by what it actually does!
+    const HYPO_EXTENT = 1.75;
+    function hypoHashStr(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+    function makeHypoFrame(spec, phase, lowPower) {
+        const sprite = document.createElement('canvas');
+        const size = lowPower ? 72 : 104;
+        sprite.width = sprite.height = size;
+        const g = sprite.getContext('2d');
+        g.translate(size / 2, size / 2);
+        const u = size / (HYPO_EXTENT * 2);
+        const id = spec.id || 'hypo';
+        const cat = spec.category || 'hypo_odd';
+        const col = spec.color || '#a78bfa';
+        const glow = spec.glow || '#e9d5ff';
+        const hSeed = hypoHashStr(id);
+        let rndS = (hSeed % 2147483640) + 7;
+        const prnd = () => (rndS = (rndS * 16807) % 2147483647) / 2147483647;
+        const rot0 = (hSeed % 360) * Math.PI / 180;
+        const sym = spec.sym || '?';
+
+        // Qualiton: a single soft white-gray rounded pixel representing a Planck-length grain of detail.
+        if (id === 'qualiton') {
+            const half = u * 1.12;
+            const cr = half * 0.14;
+            const tracePixelRect = (s, r) => {
+                g.beginPath();
+                g.moveTo(-s + r, -s);
+                g.lineTo(s - r, -s);
+                g.quadraticCurveTo(s, -s, s, -s + r);
+                g.lineTo(s, s - r);
+                g.quadraticCurveTo(s, s, s - r, s);
+                g.lineTo(-s + r, s);
+                g.quadraticCurveTo(-s, s, -s, s - r);
+                g.lineTo(-s, -s + r);
+                g.quadraticCurveTo(-s, -s, -s + r, -s);
+                g.closePath();
+            };
+
+            // Subtle pale outer glow so the pixel stays readable against dark space.
+            const shift = 0.08 * Math.sin(phase);
+            const pGlow = g.createRadialGradient(0, 0, half * 0.45, 0, 0, half * 1.48);
+            pGlow.addColorStop(0, 'rgba(220, 224, 222, 0.34)');
+            pGlow.addColorStop(0.65, 'rgba(150, 154, 152, 0.14)');
+            pGlow.addColorStop(1, 'rgba(120, 124, 122, 0)');
+            g.fillStyle = pGlow;
+            g.fillRect(-u * 1.75, -u * 1.75, u * 3.5, u * 3.5);
+
+            g.save();
+            tracePixelRect(half, cr);
+            g.clip();
+
+            // Base vertical-diagonal white-gray pixel wash.
+            const base = g.createLinearGradient(-half, -half, half, half);
+            base.addColorStop(0, '#4f514a');
+            base.addColorStop(0.42, '#7d807b');
+            base.addColorStop(0.74, '#b8bcb9');
+            base.addColorStop(1, '#9da4a3');
+            g.fillStyle = base;
+            g.fillRect(-half, -half, half * 2, half * 2);
+
+            // Soft upper-right taupe tint matching the reference pixel.
+            const warm = g.createRadialGradient(half * 0.72, -half * 0.82, 0, half * 0.72, -half * 0.82, half * 1.35);
+            warm.addColorStop(0, 'rgba(152, 140, 142, 0.62)');
+            warm.addColorStop(1, 'rgba(152, 140, 142, 0)');
+            g.fillStyle = warm;
+            g.fillRect(-half, -half, half * 2, half * 2);
+
+            // Soft bright white-gray center-bottom bloom.
+            const bright = g.createRadialGradient(
+                half * (-0.06 + shift), half * (0.48 - shift * 0.4), half * 0.05,
+                half * (-0.06 + shift), half * (0.48 - shift * 0.4), half * 1.48
+            );
+            bright.addColorStop(0, 'rgba(232, 235, 233, 0.84)');
+            bright.addColorStop(0.48, 'rgba(196, 200, 196, 0.42)');
+            bright.addColorStop(1, 'rgba(120, 122, 118, 0)');
+            g.fillStyle = bright;
+            g.fillRect(-half, -half, half * 2, half * 2);
+
+            // Darker top-left corner shade for gentle volumetric depth.
+            const shadeTL = g.createRadialGradient(-half * 0.92, -half * 0.92, 0, -half * 0.92, -half * 0.92, half * 1.38);
+            shadeTL.addColorStop(0, 'rgba(58, 60, 53, 0.70)');
+            shadeTL.addColorStop(1, 'rgba(58, 60, 53, 0)');
+            g.fillStyle = shadeTL;
+            g.fillRect(-half, -half, half * 2, half * 2);
+
+            g.restore();
+
+            // Delicate pale pixel edge so the square silhouette reads cleanly.
+            tracePixelRect(half, cr);
+            g.strokeStyle = 'rgba(230, 234, 232, 0.46)';
+            g.lineWidth = Math.max(1, u * 0.055);
+            g.stroke();
+            return sprite;
+        }
+
+        // Soft outer aura
+        const aura = g.createRadialGradient(0, 0, u * 0.18, 0, 0, u * 1.65);
+        aura.addColorStop(0, glow + '99');
+        aura.addColorStop(0.45, col + '44');
+        aura.addColorStop(1, col + '00');
+        g.fillStyle = aura;
+        g.beginPath(); g.arc(0, 0, u * 1.65, 0, TAU); g.fill();
+
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+
+        // ----- SPECIAL SILHOUETTES BY WHAT THE PARTICLE DOES -----
+        if (id === 'micro_bh' || id === 'planck_part' || id === 'maximon' || id === 'planck_relic') {
+            // Event horizon black core + blazing tilted Hawking accretion disk + radiation jets!
+            g.save();
+            g.rotate(-0.35 + 0.08 * Math.sin(phase));
+            const disk = g.createRadialGradient(0, 0, u * 0.52, 0, 0, u * 1.55);
+            disk.addColorStop(0, '#ffffff');
+            disk.addColorStop(0.28, '#ffb86b');
+            disk.addColorStop(0.62, '#c084fc');
+            disk.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = disk;
+            g.beginPath(); g.ellipse(0, 0, u * 1.48, u * 0.36, 0, 0, TAU); g.fill();
+            g.restore();
+            // Crisp Hawking rays
+            for (let i = 0; i < 12; i++) {
+                const a = (i / 12) * TAU + phase * 0.35;
+                g.strokeStyle = i % 2 === 0 ? 'rgba(255,230,200,0.68)' : 'rgba(196,140,255,0.62)';
+                g.lineWidth = u * 0.032;
+                g.beginPath(); g.moveTo(Math.cos(a) * u * 0.78, Math.sin(a) * u * 0.78);
+                g.lineTo(Math.cos(a) * u * (1.28 + 0.16 * Math.sin(phase + i)), Math.sin(a) * u * (1.28 + 0.16 * Math.sin(phase + i)));
+                g.stroke();
+            }
+            g.restore();
+            // Pitch-black shadow sphere
+            g.fillStyle = '#03020a';
+            g.beginPath(); g.arc(0, 0, u * 0.72, 0, TAU); g.fill();
+            g.strokeStyle = '#ffd9a8';
+            g.lineWidth = u * 0.06;
+            g.beginPath(); g.arc(0, 0, u * 0.74, 0, TAU); g.stroke();
+            return sprite;
+        }
+
+        if (id === 'monopole' || id === 'dyon') {
+            // Iconic lone North/South magnetic starburst (intense straight radial Dirac field lines!)
+            const rays = lowPower ? 14 : 22;
+            for (let i = 0; i < rays; i++) {
+                const a = (i / rays) * TAU + 0.05 * Math.sin(phase + i);
+                const len = u * (i % 2 === 0 ? 1.56 : 1.24);
+                const rg = g.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
+                rg.addColorStop(0, '#ffffff');
+                rg.addColorStop(0.45, glow);
+                rg.addColorStop(1, 'rgba(255,60,60,0)');
+                g.strokeStyle = rg;
+                g.lineWidth = u * (i % 2 === 0 ? 0.065 : 0.038);
+                g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.stroke();
+            }
+            if (id === 'dyon') {
+                // Electric charge halo ring for dyon (both E & B!)
+                g.strokeStyle = '#67e8f9';
+                g.lineWidth = u * 0.08;
+                g.beginPath(); g.ellipse(0, 0, u * 1.18, u * 0.48, phase * 0.5, 0, TAU); g.stroke();
+            }
+        } else if (cat === 'hypo_susy') {
+            // Supersymmetry: dual-mirror crystalline hexagon shield + orbiting partner ring!
+            g.save();
+            g.rotate(phase * 0.25 + rot0 * 0.1);
+            for (let layer = 0; layer < 2; layer++) {
+                const hr = u * (layer === 0 ? 1.18 : 0.86);
+                g.strokeStyle = layer === 0 ? glow : col;
+                g.lineWidth = u * (layer === 0 ? 0.065 : 0.05);
+                g.beginPath();
+                for (let k = 0; k <= 6; k++) {
+                    const a = (k / 6) * TAU + (layer === 1 ? Math.PI / 6 : 0);
+                    const px = Math.cos(a) * hr, py = Math.sin(a) * hr;
+                    if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+                }
+                g.stroke();
+            }
+            // Mirror spark dots at hexagon vertices
+            for (let k = 0; k < 6; k++) {
+                const a = (k / 6) * TAU;
+                g.fillStyle = '#ffffff';
+                g.beginPath(); g.arc(Math.cos(a) * u * 1.18, Math.sin(a) * u * 1.18, u * 0.075, 0, TAU); g.fill();
+            }
+            g.restore();
+        } else if (cat === 'hypo_gravity') {
+            // Quantum gravity / strings: vibrating closed string loops + warped curvature grid!
+            const loops = lowPower ? 2 : 3;
+            for (let l = 0; l < loops; l++) {
+                g.strokeStyle = l % 2 === 0 ? glow : col;
+                g.lineWidth = u * 0.055;
+                g.beginPath();
+                const steps = 40;
+                for (let s = 0; s <= steps; s++) {
+                    const a = (s / steps) * TAU;
+                    const wave = 1 + 0.18 * Math.sin(a * (3 + l) + phase * 2 + l * 1.7);
+                    const rx = u * (1.12 + l * 0.14) * wave;
+                    const ry = u * (0.54 + l * 0.08) * wave;
+                    const rot = rot0 + l * (Math.PI / loops) + phase * 0.18;
+                    const px = Math.cos(a) * rx * Math.cos(rot) - Math.sin(a) * ry * Math.sin(rot);
+                    const py = Math.cos(a) * rx * Math.sin(rot) + Math.sin(a) * ry * Math.cos(rot);
+                    if (s === 0) g.moveTo(px, py); else g.lineTo(px, py);
+                }
+                g.closePath(); g.stroke();
+            }
+        } else if (cat === 'hypo_dm') {
+            // Dark matter / hidden sector: eerie cloaked dashed orbital shells & faint ghostly corona!
+            g.setLineDash([u * 0.22, u * 0.16]);
+            g.lineDashOffset = -phase * u * 0.45;
+            g.strokeStyle = glow;
+            g.lineWidth = u * 0.065;
+            g.beginPath(); g.arc(0, 0, u * 1.18, 0, TAU); g.stroke();
+            g.setLineDash([u * 0.14, u * 0.2]);
+            g.lineDashOffset = phase * u * 0.35;
+            g.strokeStyle = col;
+            g.lineWidth = u * 0.045;
+            g.beginPath(); g.arc(0, 0, u * 1.44, 0, TAU); g.stroke();
+            g.setLineDash([]);
+            // Wispy dark-halo orbiting motes
+            for (let k = 0; k < 5; k++) {
+                const a = (k / 5) * TAU + phase * 0.65 + rot0;
+                g.fillStyle = glow;
+                g.beginPath(); g.arc(Math.cos(a) * u * 1.18, Math.sin(a) * u * 1.18, u * 0.075, 0, TAU); g.fill();
+            }
+        } else if (cat === 'hypo_gut') {
+            // GUT / New Forces: crossed quark-lepton diamond energy rings & spark crown!
+            for (let r = 0; r < 2; r++) {
+                g.save();
+                g.rotate(rot0 * 0.2 + (r === 0 ? 0.55 : -0.55) + phase * 0.22 * (r === 0 ? 1 : -1));
+                g.strokeStyle = r === 0 ? glow : col;
+                g.lineWidth = u * 0.07;
+                g.beginPath(); g.ellipse(0, 0, u * 1.36, u * 0.44, 0, 0, TAU); g.stroke();
+                g.restore();
+            }
+            for (let k = 0; k < 8; k++) {
+                const a = (k / 8) * TAU + phase * 0.2;
+                g.fillStyle = '#ffffff';
+                g.beginPath(); g.arc(Math.cos(a) * u * 1.14, Math.sin(a) * u * 1.14, u * 0.048, 0, TAU); g.fill();
+            }
+        } else if (cat === 'hypo_cosmo') {
+            // Cosmology & Inflation: expanding concentric Big-Bang shock shells!
+            for (let k = 0; k < 3; k++) {
+                const t = ((phase / TAU + k / 3) % 1);
+                const rr = u * (0.65 + t * 0.92);
+                g.strokeStyle = k === 0 ? glow : col;
+                g.globalAlpha = Math.max(0, 1 - t) * 0.9;
+                g.lineWidth = u * (0.09 - t * 0.05);
+                g.beginPath(); g.arc(0, 0, rr, 0, TAU); g.stroke();
+            }
+            g.globalAlpha = 1;
+        } else if (cat === 'hypo_preon') {
+            // Preons & exotic matter: clustered glowing sub-cores or stretching flux tube!
+            if (id === 'quirk') {
+                g.strokeStyle = '#6ee7b7';
+                g.lineWidth = u * 0.12;
+                g.beginPath(); g.moveTo(-u * 1.1, 0);
+                g.quadraticCurveTo(0, Math.sin(phase * 2) * u * 0.42, u * 1.1, 0); g.stroke();
+                for (const sx of [-u * 1.1, u * 1.1]) {
+                    g.fillStyle = '#ffffff';
+                    g.beginPath(); g.arc(sx, 0, u * 0.22, 0, TAU); g.fill();
+                }
+            } else {
+                const count = id === 'fl_298' || id === 'ubn_300' || id === 'ubh_310' ? 8 : (id === 'h_dibaryon' ? 6 : (id === 'heptaquark' ? 7 : 3));
+                for (let k = 0; k < count; k++) {
+                    const a = (k / count) * TAU + phase * 0.55 + rot0;
+                    const rr = u * (count >= 6 ? 0.56 : 0.44);
+                    g.fillStyle = k % 2 === 0 ? glow : col;
+                    g.beginPath(); g.arc(Math.cos(a) * rr, Math.sin(a) * rr, u * 0.22, 0, TAU); g.fill();
+                }
+                g.strokeStyle = glow;
+                g.lineWidth = u * 0.055;
+                g.beginPath(); g.arc(0, 0, u * 1.02, 0, TAU); g.stroke();
+            }
+        } else if (cat === 'hypo_quasi') {
+            // Quasiparticles: crystal/sound wave interference rings & braided curves!
+            g.strokeStyle = glow;
+            g.lineWidth = u * 0.06;
+            g.beginPath();
+            const steps = 42;
+            for (let s = 0; s <= steps; s++) {
+                const a = (s / steps) * TAU;
+                const mod = 1 + 0.22 * Math.sin(a * 4 + phase * 2);
+                const px = Math.cos(a) * u * 1.12 * mod;
+                const py = Math.sin(a) * u * 1.12 * mod;
+                if (s === 0) g.moveTo(px, py); else g.lineTo(px, py);
+            }
+            g.closePath(); g.stroke();
+            if (id === 'cooper_pair') {
+                for (const s of [-1, 1]) {
+                    const a = phase + (s === -1 ? Math.PI : 0);
+                    g.fillStyle = '#fff9ed';
+                    g.beginPath(); g.arc(Math.cos(a) * u * 0.72, Math.sin(a) * u * 0.72, u * 0.24, 0, TAU); g.fill();
+                }
+            }
+        } else {
+            // Historical / Fringe / Sci-Fi: mystic/warp inverted metric rings & star sparkles!
+            for (let k = 0; k < 2; k++) {
+                const dir = k === 0 ? 1 : -1;
+                g.strokeStyle = k === 0 ? glow : col;
+                g.lineWidth = u * 0.055;
+                g.beginPath();
+                g.ellipse(0, 0, u * 1.28, u * 0.56, rot0 + dir * (0.5 + phase * 0.35), 0, TAU);
+                g.stroke();
+            }
+            for (let k = 0; k < 4; k++) {
+                const a = (k / 4) * TAU + phase * 0.5;
+                g.fillStyle = '#ffffff';
+                g.beginPath(); g.arc(Math.cos(a) * u * 1.38, Math.sin(a) * u * 1.38, u * 0.055, 0, TAU); g.fill();
+            }
+        }
+        g.restore();
+
+        // Main glossy inner sphere body (darkened stealth core for dark-matter class!)
+        const isDark = cat === 'hypo_dm';
+        const body = g.createRadialGradient(-u * 0.26, -u * 0.28, u * 0.06, 0, 0, u * 0.88);
+        if (isDark) {
+            body.addColorStop(0, glow);
+            body.addColorStop(0.28, col);
+            body.addColorStop(0.70, '#0f1024');
+            body.addColorStop(1, '#04040c');
+        } else if (spec.negativeMass) {
+            body.addColorStop(0, '#14021e');
+            body.addColorStop(0.48, col);
+            body.addColorStop(0.84, glow);
+            body.addColorStop(1, '#ffffff');
+        } else {
+            body.addColorStop(0, '#ffffff');
+            body.addColorStop(0.26, glow);
+            body.addColorStop(0.68, col);
+            body.addColorStop(1, '#0b0c1f');
+        }
+        g.fillStyle = body;
+        g.beginPath(); g.arc(0, 0, u * 0.80, 0, TAU); g.fill();
+
+        // Delicate rim highlight & subtle tiny accent dots unique per particle id
+        g.strokeStyle = glow + 'bb';
+        g.lineWidth = u * 0.045;
+        g.beginPath(); g.arc(0, 0, u * 0.80, 0, TAU); g.stroke();
+        const dots = 2 + (hSeed % 3);
+        for (let d = 0; d < dots; d++) {
+            const da = prnd() * TAU, dr = u * (0.28 + prnd() * 0.32);
+            g.fillStyle = 'rgba(255,255,255,0.45)';
+            g.beginPath(); g.arc(Math.cos(da) * dr, Math.sin(da) * dr, u * 0.06, 0, TAU); g.fill();
+        }
+        return sprite;
+    }
+
+    const hypoThumbCache = new Map();
+    function getHypoThumbUrl(spec) {
+        if (!spec || !spec.id) return '';
+        if (hypoThumbCache.has(spec.id)) return hypoThumbCache.get(spec.id);
+        const cv = makeHypoFrame(spec, 0.45, true);
+        const url = `url("${cv.toDataURL('image/png')}")`;
+        hypoThumbCache.set(spec.id, url);
+        return url;
+    }
+
     const thumbCache = new Map();
     function getLeptonThumbUrl(id) {
         if (thumbCache.has(id)) return thumbCache.get(id);
         let canvas = null;
-        if (id === 'tau' || id === 'antitau') canvas = makeTauFrame(0.4, true, id === 'antitau');
+        if (id === 'positron') canvas = makePositronFrame(0.35, true);
+        else if (id === 'tau' || id === 'antitau') canvas = makeTauFrame(0.4, true, id === 'antitau');
         else if (id === 'muon' || id === 'antimuon') canvas = makeMuonFrame(0.4, true, id === 'antimuon');
         else if (id === 'nue' || id === 'antinue') canvas = makeNeutrinoFrame('e', 0.4, true, id === 'antinue');
         else if (id === 'numu' || id === 'antinumu') canvas = makeNeutrinoFrame('mu', 0.4, true, id === 'antinumu');
@@ -2066,6 +2791,14 @@ window.MATTER_EATER_ART = (() => {
         makeIckraticPieceFrame,
         getIckraticPieceThumbUrl,
         ICKRATIC_PIECE_EXTENT,
+        makeHacktonFrame,
+        getHacktonThumbUrl,
+        HACKTON_EXTENT,
+        makePositronFrame,
+        POSITRON_EXTENT,
+        makeHypoFrame,
+        getHypoThumbUrl,
+        HYPO_EXTENT,
         TAU_EXTENT,
         MUON_EXTENT,
         NEUTRINO_EXTENT,
