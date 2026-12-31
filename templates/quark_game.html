@@ -22100,6 +22100,11 @@
         function swatchStyleFor(p) {
             const t = p.type;
             if (!t) return 'radial-gradient(circle at 35% 30%, #cbd5e1, #475569)';
+            if (p.cosmic && p.cosmicDef) {
+                const d = p.cosmicDef;
+                if (d.image) return `url("${d.image}") center / cover no-repeat #070815`;
+                return `radial-gradient(circle at 35% 30%, ${cosmicHex(d.coreColor, '#ffffff')}, ${cosmicHex(d.accentHex, '#a78bfa')} 55%, ${cosmicHex(d.rimColor, '#4c1d95')})`;
+            }
             if (p.dust && p.look && p.look.base) {
                 return `radial-gradient(circle at 35% 30%, ${p.look.light || '#fff'}, ${p.look.base} 55%, ${p.look.dark || '#111'})`;
             }
@@ -22132,18 +22137,21 @@
         function openSystemMassDialog() {
             if (!systemMassDialog) return;
             const members = getSystemMembers();
+            const inCosmic = stage === 'cosmic';
             const inDust = stage === 'dust';
-            const useU = !inDust && (stage === 'molecule' || members.some(m => m.entity.chem || m.entity.type?.kind === 'atom'));
+            const useU = !inDust && !inCosmic && (stage === 'molecule' || members.some(m => m.entity.chem || m.entity.type?.kind === 'atom'));
             let total = 0;
             let hasImaginary = false;
             const rows = members.map(m => {
                 const e = m.entity;
                 const val = m.massOverride !== undefined ? m.massOverride : entityMassForCompare(e);
-                if (e.type && e.type.imaginaryMass) hasImaginary = true;
+                if (inCosmic) {
+                    // Use cosmicIndex for sorting only (not summed as fake MeV/c²!)
+                } else if (e.type && e.type.imaginaryMass) hasImaginary = true;
                 else if (Number.isFinite(val)) total += val;
                 return { ...m, mass: val };
             });
-            // Keep host first, then you, then orbiters sorted by mass descending
+            // Keep host first, then you, then orbiters sorted by mass/rank descending
             const host = rows.filter(r => r.cls === 'is-host');
             const youRow = rows.filter(r => r.cls === 'is-you');
             const orbs = rows.filter(r => !r.cls).sort((a, b) => (b.mass || 0) - (a.mass || 0));
@@ -22152,18 +22160,27 @@
             smSub.textContent = rows.length
                 ? `${rows.length} object${rows.length === 1 ? '' : 's'} in your current system`
                 : 'Not currently in a system';
-            smTotalValue.textContent = rows.length ? formatSystemMass(total, inDust, useU) : '—';
-            const extras = [];
-            if (!inDust && total >= 1e12) {
-                extras.push(`≈ ${formatMassKg(total * MEV_TO_KG, true)}`);
-            } else if (inDust && total > 0) {
-                extras.push(`${total.toExponential(3)} kg`);
-            } else if (useU && total > 0) {
-                extras.push(`≈ ${formatMass({ mass: total })}`);
+            if (inCosmic && sorted.length) {
+                const biggest = [...sorted].sort((a, b) => (b.entity.cosmicIndex ?? -1) - (a.entity.cosmicIndex ?? -1))[0].entity;
+                smTotalValue.textContent = biggest.cosmicDef ? `Beyond measurable mass (#${(biggest.cosmicIndex ?? 0) + 1})` : 'Beyond measurable mass';
+                smTotalExtra.hidden = false;
+                smTotalExtra.textContent = biggest.cosmicDef
+                    ? `Largest in system: ${displayNameOf(biggest)} · ${biggest.cosmicDef.sizeLabel} (size-comparison objects exceed kg/MeV/c²)`
+                    : 'Cosmic objects exceed standard kg/MeV/c² mass';
+            } else {
+                smTotalValue.textContent = rows.length ? formatSystemMass(total, inDust, useU) : '—';
+                const extras = [];
+                if (!inDust && total >= 1e12) {
+                    extras.push(`≈ ${formatMassKg(total * MEV_TO_KG, true)}`);
+                } else if (inDust && total > 0) {
+                    extras.push(`${total.toExponential(3)} kg`);
+                } else if (useU && total > 0) {
+                    extras.push(`≈ ${formatMass({ mass: total })}`);
+                }
+                if (hasImaginary) extras.push('excludes imaginary-mass particle(s)');
+                smTotalExtra.hidden = extras.length === 0;
+                smTotalExtra.textContent = extras.join(' · ');
             }
-            if (hasImaginary) extras.push('excludes imaginary-mass particle(s)');
-            smTotalExtra.hidden = extras.length === 0;
-            smTotalExtra.textContent = extras.join(' · ');
 
             smList.replaceChildren();
             if (!sorted.length) {
@@ -22172,7 +22189,7 @@
                 empty.textContent = 'Right-click (or long-press) an object to orbit it or have it orbit you.';
                 smList.append(empty);
             } else {
-                const absDenom = sorted.reduce((s, r) => s + (r.entity.type?.imaginaryMass ? 0 : Math.abs(r.mass || 0)), 0);
+                const absDenom = inCosmic ? 0 : sorted.reduce((s, r) => s + (r.entity.type?.imaginaryMass ? 0 : Math.abs(r.mass || 0)), 0);
                 for (const r of sorted) {
                     const row = document.createElement('div');
                     row.className = 'sm-row' + (r.cls ? ' ' + r.cls : '');
@@ -22193,13 +22210,19 @@
                     massBox.className = 'sm-mass';
                     const mv = document.createElement('div');
                     mv.className = 'sm-mass-val';
-                    mv.textContent = r.entity.type?.imaginaryMass ? 'Imaginary' : formatSystemMass(r.mass, inDust, useU);
                     const mp = document.createElement('div');
                     mp.className = 'sm-mass-pct';
-                    if (r.entity.type?.imaginaryMass || absDenom <= 0) mp.textContent = '';
-                    else {
-                        const pct = (Math.abs(r.mass || 0) / absDenom) * 100;
-                        mp.textContent = pct < 0.01 && pct > 0 ? '<0.01%' : `${pct.toFixed(pct < 10 ? 2 : 1)}%`;
+                    if (inCosmic && r.entity.cosmicDef) {
+                        const d = r.entity.cosmicDef;
+                        mv.textContent = d.sizeLabel;
+                        mp.textContent = `Rank #${(r.entity.cosmicIndex ?? 0) + 1} / ${COSMIC_LIST.length} · ${d.category}`;
+                    } else {
+                        mv.textContent = r.entity.type?.imaginaryMass ? 'Imaginary' : formatSystemMass(r.mass, inDust, useU);
+                        if (r.entity.type?.imaginaryMass || absDenom <= 0) mp.textContent = '';
+                        else {
+                            const pct = (Math.abs(r.mass || 0) / absDenom) * 100;
+                            mp.textContent = pct < 0.01 && pct > 0 ? '<0.01%' : `${pct.toFixed(pct < 10 ? 2 : 1)}%`;
+                        }
                     }
                     massBox.append(mv, mp);
                     row.append(sw, info, massBox);
